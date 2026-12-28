@@ -9,4 +9,4 @@
 - New: a list of names that the speech recognition should know.
 - New: every part can be changed: the agent, the speech recognition and the recorder.
 - New: a setup that checks everything, downloads the speech model and adds the keys when you agree.
-- New: meta does not write into a session that asks you something or that has text you have not sent.
+- New: meta does not write into a session that asks you something. In Claude Code it also leaves alone a session with text you have not sent.
