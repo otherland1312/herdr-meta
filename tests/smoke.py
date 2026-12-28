@@ -94,12 +94,12 @@ def main():
             through_the_open_ones(herdr, lambda: os.write(fd, b"\x1b[21~"))
             seen = b""
             page = Path(tmp, "page.md")
-            page.write_text("Hello from the file")
+            page.write_text("HelloFromTheFile")      # one word: herdr does not draw spaces
             socket = next(conf.rglob("herdr.sock"))
             r = subprocess.run([ROOT / "bin" / "meta", "show", page], capture_output=True, text=True,
                                env=env | {"HERDR_SOCKET_PATH": str(socket)})
             assert "now showing" in r.stdout, r.stdout + r.stderr
-            until(b"Hello from the file")
+            until(b"HelloFromTheFile")
             print("ok    a file is shown over the panes")
         finally:
             herdr("session", "stop", SESSION, check=False)

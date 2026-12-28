@@ -84,6 +84,15 @@ def test_an_unknown_address_asks_first(herdr, screen):  # R-SHOW-2
     assert len(screen) == 2 and len(panes(herdr)) == 3
 
 
+def test_the_pane_names_the_file(tmp_path, monkeypatch):  # R-SHOW-1
+    calls = []
+    monkeypatch.setenv("HERDR_META_FILE", str(tmp_path / "a plan.v2.md"))
+    monkeypatch.setattr(show.shutil, "which", lambda name: None)
+    monkeypatch.setattr(show.subprocess, "run", lambda command, **more: calls.append((command, more["env"]["LESSSECURE"])))
+    show.main()
+    assert calls[0][0][3].startswith(r"-Psa plan\.v2\.md ") and calls[0][1] == "1"
+
+
 @pytest.mark.parametrize("answer, opened", [("y", True), ("", False), ("n", False)])
 def test_the_pane_opens_an_address_only_after_yes(tmp_path, answer, opened):  # R-SHOW-2
     for name in ("xdg-open", "open"):

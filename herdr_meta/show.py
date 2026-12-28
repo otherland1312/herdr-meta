@@ -124,7 +124,7 @@ def main():
         return
     path = os.environ["HERDR_META_FILE"]
     env = os.environ | {"LESSSECURE": "1", "LESSOPEN": ""}      # less may start no other program
-    name = re.sub(r"[^\w .-]", "_", Path(path).name)
+    name = re.sub(r"[^\w .-]", "_", Path(path).name).replace(".", "\\.")      # a point has a meaning for less
     less = ["less", "-R", "-~", f"-Ps{name}   q\\: close   /\\: search"]
     if bat := shutil.which("bat") or shutil.which("batcat"):
         colours = subprocess.Popen([bat, "--color=always", "--style=plain", "--paging=never", "--", path], stdout=subprocess.PIPE)
