@@ -20,7 +20,7 @@ PY = f"{ROOT}/.venv/bin/python"
 PANES = {
     "shop": ("idle", "\x1b[1m> make the prices bigger on a phone\x1b[0m", "● Done. Prices are 20 % larger below 480 pixels, and the tests pass."),
     "garden": ("blocked", "● May I delete the old photos (2 GB)?"),
-    "thesis": ("idle", "● Chapter 3 is finished. Shall I start with chapter 4?"),
+    "thesis": ("done", "● Chapter 3 is finished. Shall I start with chapter 4?"),
     "game": ("working", "✻ Building the second level…"),
     "meta": ("idle", "● Ready."),
 }
@@ -46,7 +46,8 @@ def main(out, voice=None):
         (conf / "plugins/config/herdr-meta/config.toml").write_text(
             f'recorder = "sleep 0.8; ffmpeg -v error -re -i $(cat {tmp}/now) -ar 16000 -ac 1 -f s16le -; while :; do head -c 3200 /dev/zero; sleep 0.1; done"\nlanguage = "en"\n')
         (conf / "config.toml").write_text('onboarding = false\n[ui]\nagent_panel_sort = "priority"\n[[keys.command]]\nkey = "f9"\n'
-                                          'type = "plugin_action"\ncommand = "herdr-meta.talk"\n')
+                                          'type = "plugin_action"\ncommand = "herdr-meta.talk"\n[[keys.command]]\nkey = "f10"\n'
+                                          'type = "plugin_action"\ncommand = "herdr-meta.next"\n[ui.toast]\ndelivery = "herdr"\n')
 
         def herdr(*a):
             r = subprocess.run(["herdr", "--session", SESSION, *a], env=env, capture_output=True, text=True, timeout=30)
@@ -104,8 +105,9 @@ def main(out, voice=None):
             press(b"\r")
             play(until="old photos")
             play(5)
-            press(b"x")
-            play(2.5)
+            for _ in range(2):      # through the two that wait
+                press(b"\x1b[21~")
+                play(4)
         finally:
             herdr("session", "stop", SESSION)
             os.close(fd)

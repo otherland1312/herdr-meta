@@ -27,6 +27,10 @@ def hook(**d):
 
 
 print(f"\x1b]0;{name}\x07", end="")
+if state == "done":      # herdr calls it so when it was working and nobody has looked since
+    report("working")
+    time.sleep(0.3)
+    state = "idle"
 report(state)
 draw()
 for line in sys.stdin:

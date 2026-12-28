@@ -57,7 +57,12 @@ match args:
     case ["agent", "read", target, *_]:
         print(agent(target).get("screen", ""))
     case ["agent", "focus", target]:
-        agent(target)
+        there = agent(target)
+        for a in state["agents"]:
+            a["focused"] = a is there
+        if there["agent_status"] == "done":      # herdr: now it has been looked at
+            there["agent_status"] = "idle"
+        save()
         out({"type": "ok"})
     case ["pane", "read", target, *_]:
         print(agent(target).get("screen", "❯ "))
@@ -67,6 +72,8 @@ match args:
         state["agents"].append({"pane_id": "w9:p1", "name": name, "agent": "claude", "agent_status": "idle"})
         save()
         out({"type": "ok"})
+    case ["tab" | "workspace" as kind, "list"]:
+        out({f"{kind}s": state.get(f"{kind}s", [])})
     case ["config", "check"]:
         sys.exit(state.get("config_check", 0))
     case _:

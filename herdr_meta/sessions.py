@@ -1,25 +1,31 @@
-"""Tools for the meta session: list, peek at, message and jump to the herdr sessions.
+"""Tools for the meta session: list, peek at, message and show the herdr sessions.
 
 meta sessions              every session: state, waiting time, folder, last request
 meta peek TARGET [-n N]    last N messages of a session
 meta send TARGET TEXT      put TEXT into a session (refused if it is asking something)
-meta jump TARGET           show that session on screen
+meta show WHAT             put it on the screen: a session, tab, workspace, file or web address
+meta show FILE --in TARGET a file, from the folder of that session
+meta show TITLE --text T   a longer text or table
+meta next                  go to the next session that waits for the user
 meta answer TEXT           the answer for the user, for agents without a hook
-TARGET is a pane id (w3:p4) or the title. To peek and jump, a unique part of the title is enough.
+TARGET is a pane id (w3:p4) or the title. To peek and show, a unique part of the title is enough.
 """
-# Requirements: R-SES-1, R-SES-2, R-SES-3, R-SEND-1, R-SEND-2, R-SEND-3, R-SEND-4, R-SEND-5, R-TALK-5, R-MOD-2
+# Requirements: R-SES-1, R-SES-2, R-SES-3, R-SES-4, R-SEND-1, R-SEND-2, R-SEND-3, R-SEND-4, R-SEND-5, R-TALK-5, R-MOD-2
 import argparse
 import json
 import os
 import sys
 import time
+from pathlib import Path
 
+from . import show
 from .agents import of
-from .config import NAME, herdr, home, result, say
+from .config import NAME, herdr, home, read_json, result, say, state_file, write_json
 
 STATES = "blocked = asks the user something; done = finished, not looked at yet; idle = seen; working = busy"
 PREFIX = "(By voice, through meta) "
 RANK = {"blocked": 0, "done": 1, "unknown": 2, "idle": 3, "working": 4}
+ROUND = 1800      # seconds. After such a break a new round begins
 
 
 def doing(text):
@@ -32,20 +38,21 @@ def die(msg):
     sys.exit(f"NOT DONE: {msg}")
 
 
-def agents():
-    """All agents in herdr except meta itself."""
+def agents(names=True):
+    """All agents in herdr except meta. Without names it is faster, and the titles are those of herdr."""
     found = result("agent", "list")
     if found is None:
         die("herdr does not answer")
-    names, rows = {}, []
+    more_of, rows, own = {}, [], home().resolve()
     for a in found["agents"]:
-        if a.get("name") == NAME or a["pane_id"] == os.environ.get("HERDR_PANE_ID"):
+        # while meta starts it has no name yet, but it is in its folder
+        if a.get("name") == NAME or a["pane_id"] == os.environ.get("HERDR_PANE_ID") or Path(a.get("cwd") or "/").resolve() == own:
             continue
         kind = a.get("agent") or "?"
         a["about"], a["sid"] = of(kind), (a.get("agent_session") or {}).get("value", "")
-        if kind not in names:
-            names[kind] = a["about"].names()
-        more = names[kind].get(a["sid"], {})
+        if names and kind not in more_of:
+            more_of[kind] = a["about"].names()
+        more = more_of.get(kind, {}).get(a["sid"], {})
         a["title"] = more.get("name") or a.get("terminal_title_stripped") or a.get("name") or kind
         a["own_status"], a["waiting_for"] = more.get("status"), more.get("waitingFor")
         active = a["about"].active(a)
@@ -150,11 +157,55 @@ def cmd_answer(a):
     print("The user sees it.")
 
 
-def cmd_jump(a):
-    doing("Going there")
-    t = find(a.target, agents())
-    code, out = herdr("agent", "focus", t["pane_id"])
-    print(f"now showing {t['pane_id']} {t['title']}" if not code else out)
+def cmd_show(a):
+    doing("Putting it on the screen")
+    try:
+        if a.text:
+            print(show.text(a.target, a.text))
+            return
+        rows = agents()
+        start = find(a.folder, rows) if a.folder else {}
+        print(show.show(a.target, rows, start.get("foreground_cwd") or start.get("cwd")))
+    except show.Unclear as e:
+        die(str(e))
+
+
+def go_on():
+    """Shows the next session that waits for the user, and says which one it is. Those that ask come first.
+
+    A round is remembered: what was shown does not come again until all were shown, except when it asks something new."""
+    rows = [a for a in agents(names=False) if a["agent_status"] in ("blocked", "done")]
+    rows.sort(key=lambda a: (RANK[a["agent_status"]], -(a["age"] or 0)))
+    file = state_file("round")
+    old = read_json(file) or {}
+    seen = old["seen"] if time.time() - old.get("time", 0) < ROUND else {}
+    here = next((a for a in rows if a.get("focused")), None)
+    if here:
+        seen[here["pane_id"]] = here.get("state_change_seq")
+    left = [a for a in rows if a["pane_id"] not in seen or seen[a["pane_id"]] != a.get("state_change_seq")]
+    for i, a in enumerate(left):
+        code, _ = herdr("agent", "focus", a["pane_id"])
+        if code:      # closed in this moment
+            continue
+        seen[a["pane_id"]] = a.get("state_change_seq")
+        file.parent.mkdir(parents=True, exist_ok=True)
+        write_json(file, {"time": time.time(), "seen": seen})
+        why = "asks you something" if a["agent_status"] == "blocked" else "is finished"
+        more = len(left) - i - 1
+        return f"{a['title']} {why}. " + (f"{more} more after this." if more else "This is the last one.")
+    file.unlink(missing_ok=True)
+    still = [a["title"] for a in rows if a["agent_status"] == "blocked"]
+    if still == [here and here["title"]]:
+        return "Only the session in front of you is still waiting."
+    return f"You have seen all. Still waiting: {', '.join(still)}." if still else "Nothing is waiting for you."
+
+
+def cmd_next(a):
+    doing("Going to the next one")
+    text = go_on()
+    print(text)
+    if a.tell:
+        herdr("notification", "show", NAME, "--body", text)
 
 
 def main(argv=None):
@@ -172,9 +223,14 @@ def main(argv=None):
     q = s.add_parser("answer")
     q.add_argument("text")
     q.set_defaults(f=cmd_answer)
-    q = s.add_parser("jump")
+    q = s.add_parser("show", aliases=["jump"])
     q.add_argument("target")
-    q.set_defaults(f=cmd_jump)
+    q.add_argument("--in", dest="folder", metavar="SESSION")
+    q.add_argument("--text")
+    q.set_defaults(f=cmd_show)
+    q = s.add_parser("next")
+    q.add_argument("--tell", action="store_true")
+    q.set_defaults(f=cmd_next)
     a = p.parse_args(argv)
     a.f(a)
 

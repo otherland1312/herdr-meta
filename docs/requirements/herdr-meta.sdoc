@@ -42,7 +42,7 @@ ELEMENTS:
     TYPE: SingleChoice(Must, Should, Could)
     REQUIRED: True
   - TITLE: RELEASE
-    TYPE: SingleChoice(0.1, Later)
+    TYPE: SingleChoice(0.1, 0.2, Later)
     REQUIRED: True
   - TITLE: TITLE
     TYPE: String
@@ -113,7 +113,7 @@ TITLE: How to read this document
 
 [TEXT]
 STATEMENT: >>>
-NEED is what the user asked for. REQUIREMENT is what the program shall do, with the need it serves and how it is checked.
+NEED is what the user asked for. REQUIREMENT is what the program shall do, with the need it serves and how it is checked. Each requirement has a TEST_CASE in the document of test cases, with the steps and the expected result.
 <<<
 
 [[/SECTION]]
@@ -166,6 +166,14 @@ UID: N-7
 TITLE: Everybody can run it
 STATEMENT: >>>
 The parts are modular, so that everybody can run it, whatever agent, computer or speech recognition they use.
+<<<
+SOURCE: User, 2026-12-28
+
+[NEED]
+UID: N-8
+TITLE: Show me what I ask for
+STATEMENT: >>>
+It can take control of the screen: it leads me through the open sessions one after another, and shows me anything that I ask for.
 <<<
 SOURCE: User, 2026-12-28
 
@@ -355,6 +363,53 @@ RELATIONS:
 - TYPE: Parent
   VALUE: N-2
 
+[REQUIREMENT]
+UID: R-SES-4
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: 0.2
+TITLE: Through the open sessions
+STATEMENT: >>>
+A key, or the wish to meta, shall show the next session that waits for the user: first those that ask something, then those that are finished, the longest wait first. An answered session shall drop out. A skipped one shall come again only after all others were shown, except when it asks something new. The user shall see how many are left.
+<<<
+VERIFICATION: Test, also in a real herdr
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-8
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Showing
+
+[REQUIREMENT]
+UID: R-SHOW-1
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: 0.2
+TITLE: Show anything
+STATEMENT: >>>
+Meta shall put on the screen what the user asks for: a session, a tab, a workspace, a file, a picture, a web page or a longer text. When nothing or more than one thing fits, it shall say so.
+<<<
+VERIFICATION: Test, also in a real herdr
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-8
+
+[REQUIREMENT]
+UID: R-SHOW-2
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: 0.2
+TITLE: Showing changes nothing
+STATEMENT: >>>
+Showing shall not run a file, and shall not write into a session. A web address that stands in no session and no list shall open only after the user has agreed, because it could carry something away.
+<<<
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-6
+
 [[/SECTION]]
 
 [[SECTION]]
@@ -531,7 +586,7 @@ PRIORITY: Must
 RELEASE: 0.1
 TITLE: Few rights
 STATEMENT: >>>
-Meta shall run only its four own commands without asking, and shall not call herdr directly.
+Meta shall run only its own commands without asking, and shall not call herdr directly.
 <<<
 VERIFICATION: Test
 RELATIONS:

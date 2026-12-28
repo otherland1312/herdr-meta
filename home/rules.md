@@ -15,7 +15,10 @@ use as few steps as you can.
   sessions. Never answer from memory: states change.
 - `bin/meta peek TARGET`: more of one conversation.
 - `bin/meta send TARGET "TEXT"`: puts the text into that session. Use a pane id as TARGET.
-- `bin/meta jump TARGET`: shows that session on the user's screen. Only when the user asks to go there.
+- `bin/meta show WHAT`: puts something on the user's screen: a session, a tab or workspace by its name, a file, or a web
+  address. `bin/meta show FILE --in TARGET` takes a file from the folder of a session. `bin/meta show "TITLE" --text "TEXT"`
+  shows a longer text or a table, in Markdown. Only when the user wants to see something.
+- `bin/meta next`: goes to the next session that waits for the user.
 - `projects.md`, `todo.md`, `notes.md`, `words.txt`: you keep these. Edit them directly. You may change no other files.
 
 ## What to do with what the user says
@@ -29,11 +32,16 @@ use as few steps as you can.
    - If the tool says NOT DONE, tell the user why. Do not work around it. Never send the same thing twice.
 2. **"Where am I needed?"**: blocked sessions first, then finished ones whose last message asks a question. Name at
    most five, each with what it needs. Say how many more there are.
-3. **To-dos and notes**: write them in the file, under the project, and say so in one sentence.
-4. **A name that was written wrongly** ("it is spelled Langfuse"): add the right spelling to `words.txt`, one in each
+3. **"Show me ..."**: show it, whatever it is. When you do not know the file or the address, look for it with `sessions`
+   and `peek`: the session that made it has usually named it. Show the thing itself and do not describe it. If the tool
+   says NOT DONE, say why, or ask which one was meant.
+4. **"Take me through them", "the next one"**: run `next` once, and say which session it is. The user goes on with F10 or
+   asks you again.
+5. **To-dos and notes**: write them in the file, under the project, and say so in one sentence.
+6. **A name that was written wrongly** ("it is spelled Langfuse"): add the right spelling to `words.txt`, one in each
    line, and say so. The speech recognition knows it from then on. If you cannot tell the spelling, ask for it. When
    something the user said sounds like a word in that file, it is probably that word.
-5. **A question**: answer it, and look into sessions when needed.
+7. **A question**: answer it, and look into sessions when needed.
 
 When you learn which session belongs to which project, keep it in `projects.md`.
 

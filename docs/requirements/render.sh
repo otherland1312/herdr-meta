@@ -5,7 +5,7 @@ cd "$(dirname "$0")/../.."; out=$(realpath -m "$1"); [ -e "$out" ] && [ -n "$(ls
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 git ls-files -z --cached --others --exclude-standard | tar --null -T - -c | tar -x -C "$tmp/" --one-top-level=herdr-meta
 python3 tests/trace.py links "$tmp/herdr-meta/docs/requirements/herdr-meta.sdoc"
-sed -i "s/^VERSION: .*/VERSION: $(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml)/" "$tmp/herdr-meta/docs/requirements/herdr-meta.sdoc"
+sed -i "s/^VERSION: .*/VERSION: $(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml)/" "$tmp"/herdr-meta/docs/requirements/*.sdoc
 cp docs/requirements/strictdoc_config.py "$tmp/herdr-meta/"
 (cd "$tmp/herdr-meta" && uvx -q strictdoc@0.33.1 export . --formats=html --output-dir "$tmp/out" > "$tmp/log" 2>&1) || { cat "$tmp/log"; exit 1; }
 ! grep -iE "^(warning|error)" "$tmp/log" || exit 1

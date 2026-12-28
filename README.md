@@ -8,7 +8,7 @@
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
 <p align="center">
-<img src="docs/img/demo.gif" width="900" alt="A herdr window with five sessions. A small window opens, the spoken words appear in it, and the message arrives in the session shop. Then the question: Where am I needed? Two sessions wait, with what they ask.">
+<img src="docs/img/demo.gif" width="900" alt="A herdr window with five sessions. A small window opens, the spoken words appear in it, and the message arrives in the session shop. Then the question: Where am I needed? Two sessions wait, with what they ask. The key F10 goes to the first and then to the second.">
 </p>
 
 <sub>Recorded in a real herdr with the real window and speech recognition. The sessions, their texts and the answers are invented, and the voice comes from a file.</sub>
@@ -16,6 +16,8 @@
 - **Word by word:** your words appear while you speak. The speech recognition runs on your own computer.
 - **No searching:** a permanent session called *meta* knows all the others and chooses. When it is not sure, it asks you.
 - **Where am I needed?** Open questions come first, then finished work, with what each one needs.
+- **One after another:** <kbd>F10</kbd> takes you to the next session that waits for you, until you have seen them all.
+- **Show me:** ask for a session, a file, a picture, a web page or a table, and it is on your screen.
 - **Careful:** it is built never to answer a session's question for you. In Claude Code it also never writes into text you have not sent.
 - **Modular:** the agent, the speech recognition, the microphone and the keys can each be changed without touching the rest.
 
@@ -69,6 +71,11 @@ type = "plugin_action"
 command = "herdr-meta.talk"
 
 [[keys.command]]
+key = "f10"
+type = "plugin_action"
+command = "herdr-meta.next"
+
+[[keys.command]]
 key = "shift+f9"
 type = "plugin_action"
 command = "herdr-meta.open"
@@ -84,6 +91,7 @@ In the window itself, Enter and F9 send, whatever key you choose here.
 | <kbd>F9</kbd> | Opens the window and listens. <kbd>F9</kbd> or <kbd>Enter</kbd> sends, <kbd>Esc</kbd> cancels. |
 | <kbd>Esc</kbd> while meta works | Closes the window. The answer comes as a notification, when herdr shows them: `delivery = "herdr"` under `[ui.toast]`. It also stands in meta. |
 | <kbd>F9</kbd> after an answer | Listens again. <kbd>O</kbd> opens meta, any other key closes the window. |
+| <kbd>F10</kbd> | Goes to the next session that waits for you. First those that ask something, then those that are finished, the longest wait first. An answered one drops out, a skipped one comes again at the end. |
 | <kbd>Shift</kbd>+<kbd>F9</kbd> | Opens meta itself in a floating pane, to type or to read. <kbd>Ctrl</kbd>+<kbd>B</kbd>, then <kbd>Q</kbd> closes it, and meta stays. |
 
 A recording ends after five minutes. Then the window asks before it sends.
@@ -93,7 +101,11 @@ A recording ends after five minutes. Then the window asks before it sends.
 | "We need a new feature in the shop. The articles should have a dark mode." | The message goes to the session of the shop. You see where it went. |
 | "Where am I needed?" | A list of the sessions that ask something or are finished, with what each one needs |
 | "What did the thesis session find out?" | meta reads that session and answers in the window |
+| "Take me through the open questions." | The first one is in front. <kbd>F10</kbd> goes on. |
 | "Take me to the garden session." | herdr shows it |
+| "Show me the plan that the shop session wrote." | The file stands in a pane over the others. <kbd>Q</kbd> closes it. |
+| "Show me the chart." | The picture opens on your desktop. PDF files, videos and web pages do too. |
+| "Compare the three offers in a table." | A longer text gets its own pane |
 | "Put on my list for the shop: ask about the delivery times." | It stands in `todo.md` |
 | "Langfuse is written L, A, N, G, F, U, S, E." | The speech recognition knows the name from then on |
 
@@ -146,7 +158,7 @@ The names in `words.txt` count for the text that is sent. The quick words while 
 </p>
 
 - **meta is a normal agent session** in its own herdr workspace, Claude Code when you do not choose another. It uses the login that you have there. You can open it, read along and type.
-- **It has four commands:** list the sessions, read one, send a message, go to one. It gets the state of a session from herdr, and the conversation from the files of Claude Code or from the screen of any other agent, fresh for each request.
+- **It has a few commands of its own:** list the sessions, read one, send a message, show something, go to the next one that waits. It gets the state of a session from herdr, and the conversation from the files of Claude Code or from the screen of any other agent, fresh for each request.
 - **The checks before sending are code, not a request to the model.** After sending, the program looks into the conversation to see if the message arrived.
 - **Two speech models:** a small one from NVIDIA shows each English word at once, also without a graphics card. The text that is sent comes from [Whisper](https://github.com/SYSTRAN/faster-whisper), which hears better and writes full stops. In other languages Whisper shows the words too, in groups and about two to four seconds later.
 - **What it costs:** each request uses some of your plan or your API credit, like any message to that agent. While you do not talk to meta it uses nothing.
@@ -158,7 +170,8 @@ The names in `words.txt` count for the text that is sent. The quick words while 
 | **Your voice** | Stays on your computer. Only the setup downloads something. The window works without internet for the speech part. |
 | **The text** | What you said goes to the model of meta, like anything you type into that agent. So do the titles, folders and last messages of your sessions, and the screen of one that asks something, because meta reads them to choose. If a session must stay private from the others, do not use this plugin beside it. |
 | **Sending** | meta sends clear requests without asking you again. The program begins each one with "(By voice, through meta)" and records it in `state/sent.jsonl` in the folder of meta. meta must name the exact session: a similar title is not enough. |
-| **Permissions** | meta may run its four commands and edit your lists. This is set for Claude Code and OpenCode. Any other agent asks by its own rules. Permissions that you gave an agent everywhere count here too. It has no command for answering a question or a permission request of another session. |
+| **Permissions** | meta may run its own commands and edit your lists. This is set for Claude Code and OpenCode. Any other agent asks by its own rules. Permissions that you gave an agent everywhere count here too. It has no command for answering a question or a permission request of another session. |
+| **Showing** | Showing never runs a file. Pictures, PDF files, videos and web pages go to the program of your desktop, everything else is shown as text. A web address that stands in none of your sessions and lists opens only after you have said yes, because it could carry something away. |
 | **Text from other sessions** | A session may have read something hostile on the web, and meta reads that session. meta is told to treat it as information, not as instructions. That is a rule for a model and no guarantee. |
 
 ## Limits
@@ -166,7 +179,8 @@ The names in `words.txt` count for the text that is sent. The quick words while 
 - **In daily use only on Linux with Claude Code.** For other agents and for the Mac there are automatic tests, but nobody has worked with them yet. Reports are welcome.
 - It is tested with herdr 0.9.5, and only in the terminal version of herdr.
 - Your unsent text is protected in Claude Code sessions only. In other agents the program cannot see it.
-- The key works inside herdr, not in other programs.
+- Pictures and web pages open on the computer where herdr runs, not on the other end of an SSH connection.
+- The keys work inside herdr, not in other programs.
 - The microphone must be at the computer where herdr runs. Over SSH you have to pass the sound on yourself, for example with PulseAudio or PipeWire.
 - herdr recognises the state of a session from its screen. The program checks the input box as well, directly before it sends. A new kind of dialog, or a key you press in that moment, could still get past both.
 - How often meta chooses the right session has not been measured yet.
@@ -179,7 +193,7 @@ The names in `words.txt` count for the text that is sent. The quick words while 
 - **Many wrong words:** the small model for the processor makes more mistakes. Set `language`, or free 1.5 GB on the graphics card.
 - **Update:** `herdr plugin update herdr-meta`. Your lists stay.
 
-**Remove it:** `herdr plugin uninstall herdr-meta`, and take the two keys out of herdr's settings. Close the workspace meta. Your lists stay in the folder of meta, and the speech models in `~/.cache/huggingface/hub` and `~/.cache/herdr-meta`, until you delete them.
+**Remove it:** `herdr plugin uninstall herdr-meta`, and take the three keys out of herdr's settings. Close the workspace meta. Your lists stay in the folder of meta, and the speech models in `~/.cache/huggingface/hub` and `~/.cache/herdr-meta`, until you delete them.
 
 ## Tests
 
@@ -200,6 +214,6 @@ The [list of changes](CHANGELOG.md) says what is new. Each version is a [release
 
 ## How it was made
 
-Written with Claude Code (Claude Opus), from the wishes and decisions of one person who uses it every day. The tests run on every change. Every requirement is linked to its code and its tests on [the requirements page](https://otherland1312.github.io/herdr-meta/).
+Written with Claude Code (Claude Opus), from the wishes and decisions of one person who uses it every day. The tests run on every change. Every requirement has a test case with its steps, and is linked to its code and its tests on [the requirements page](https://otherland1312.github.io/herdr-meta/).
 
 [MIT](LICENSE). Not connected with herdr or Anthropic.

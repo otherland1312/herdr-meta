@@ -12,7 +12,7 @@ from .agents import of
 from .config import config_file, herdr, home, settings
 from .ears import ON_PROCESSOR, Recording, engine, recorder
 
-KEYS = {"talk": "f9", "open": "shift+f9"}
+KEYS = {"talk": "f9", "next": "f10", "open": "shift+f9"}
 MARK = "# --- herdr-meta ---"
 
 
@@ -101,7 +101,8 @@ def main():
     if path.exists() and tomllib.loads(path.read_text()).get("ui", {}).get("toast", {}).get("delivery", "off") == "off":
         print('\n  Tip: herdr shows no notifications now. With delivery = "herdr" under [ui.toast] in its settings you see the\n'
               "  answer of meta also when you have closed the window.")
-    print("\n  Ready. Press F9 in any pane and speak." if good else "\n  Something is missing, see above.")
+    print("\n  Ready. Press F9 in any pane and speak. F10 goes to the next session that waits." if good else
+          "\n  Something is missing, see above.")
     print("  At its first start the agent may ask if you trust the folder of meta. Open meta and answer once.\n")
     if sys.stdin.isatty():
         input("  Enter: close ")

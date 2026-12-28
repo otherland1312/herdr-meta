@@ -1,8 +1,8 @@
 id = "herdr-meta"
 name = "Meta"
-version = "0.1.0"
+version = "0.2.0"
 min_herdr_version = "0.9.0"
-description = "Speak to all your agent sessions through one: it finds the right session, passes your words on, and says where you are needed"
+description = "Speak to all your agent sessions through one: it finds the right session, passes your words on, shows what you ask for, and leads you through those that wait"
 platforms = ["linux", "macos"]
 
 # Makes .venv with the speech recognition. Needs uv.
@@ -17,6 +17,11 @@ command = ["bash", "bin/start", "--restore"]
 id = "talk"
 title = "Talk to meta"
 command = ["bash", "bin/popup", "talk"]
+
+[[actions]]
+id = "next"
+title = "Go to the next session that waits for you"
+command = ["bash", "bin/next"]
 
 [[actions]]
 id = "open"
@@ -43,6 +48,13 @@ placement = "popup"
 width = "85%"
 height = "85%"
 command = ["bash", "bin/open"]
+
+# A file, a longer text, or a question about a web address. Goes away when it is closed.
+[[panes]]
+id = "show"
+title = "meta shows"
+placement = "overlay"
+command = ["bash", "bin/show"]
 
 [[panes]]
 id = "setup"

@@ -1,5 +1,12 @@
 # Changes
 
+## 0.2.0, 28 December 2026
+
+- New: F10 goes through the sessions that wait for you, one after another. You can also say it. Run the setup once to add the key.
+- New: "show me ..." puts a session, a tab, a file, a picture, a web page or a longer text on the screen.
+- New: each requirement has a test case with its steps and the expected result.
+- Better: meta itself no longer counts as one of your sessions while it starts.
+
 ## 0.1.0, 28 December 2026
 
 - New: press a key and speak. The words appear one by one while you talk, and the session meta puts them into the right session.

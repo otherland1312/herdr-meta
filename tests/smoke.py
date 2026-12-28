@@ -18,6 +18,36 @@ ROOT = Path(__file__).resolve().parents[1]
 SESSION = "meta-smoke"
 
 
+def through_the_open_ones(herdr, f10):
+    """Test case TC-SES-4: five sessions ask something. F10 shows one after another. Two are answered, three are skipped."""
+    panes = {}
+    for name in ("one", "two", "three", "four", "five"):
+        pane = json.loads(herdr("workspace", "create", "--label", name, "--no-focus"))["result"]["root_pane"]["pane_id"]
+        panes[pane] = name
+        herdr("pane", "report-agent", "--source", "smoke", "--agent", "claude", "--state", "blocked", "--seq", "1", pane)
+
+    def press(before):
+        f10()
+        for _ in range(50):
+            time.sleep(0.1)
+            now = [a["pane_id"] for a in json.loads(herdr("agent", "list"))["result"]["agents"] if a["focused"]]
+            if now and now != before:
+                return now
+        log = herdr("plugin", "log", "list", "--plugin", "herdr-meta")[-1500:]
+        raise AssertionError(f"F10 did not go on from {before}: {log}")
+    shown, at = [], None
+    for i in range(5):
+        at = press(at)
+        shown += at
+        if i < 2:
+            herdr("pane", "report-agent", "--source", "smoke", "--agent", "claude", "--state", "working", "--seq", "2", at[0])
+    assert sorted(shown) == sorted(panes), shown
+    f10()      # the end of the round: nothing moves
+    time.sleep(1)
+    assert press(at)[0] in shown[2:4], "the next round begins with a skipped one"
+    print("ok    F10 goes through five open questions, and the skipped ones come again")
+
+
 def main():
     with tempfile.TemporaryDirectory(prefix="hm-", ignore_cleanup_errors=True) as tmp:
         env = {k: v for k, v in os.environ.items() if not k.startswith(("HERDR_", "CLAUDE", "XDG_"))} | {
@@ -26,7 +56,8 @@ def main():
         plugin = conf / "plugins/config/herdr-meta"
         plugin.mkdir(parents=True)
         (conf / "config.toml").write_text('onboarding = false\n[[keys.command]]\nkey = "f9"\ntype = "plugin_action"\n'
-                                          'command = "herdr-meta.talk"\n')
+                                          'command = "herdr-meta.talk"\n[[keys.command]]\nkey = "f10"\ntype = "plugin_action"\n'
+                                          'command = "herdr-meta.next"\n')
         (plugin / "config.toml").write_text('recorder = "while :; do head -c 3200 /dev/zero; sleep 0.1; done"\n'
                                             'speech_model = "/not/there"\n')
 
@@ -58,6 +89,18 @@ def main():
             os.write(fd, b"\x1b[20~")      # F9
             until(b"Listening")
             print("ok    F9 opens the window and it listens")
+            os.write(fd, b"\x1b")
+            time.sleep(2)      # until the window is closed, it gets the keys
+            through_the_open_ones(herdr, lambda: os.write(fd, b"\x1b[21~"))
+            seen = b""
+            page = Path(tmp, "page.md")
+            page.write_text("Hello from the file")
+            socket = next(conf.rglob("herdr.sock"))
+            r = subprocess.run([ROOT / "bin" / "meta", "show", page], capture_output=True, text=True,
+                               env=env | {"HERDR_SOCKET_PATH": str(socket)})
+            assert "now showing" in r.stdout, r.stdout + r.stderr
+            until(b"Hello from the file")
+            print("ok    a file is shown over the panes")
         finally:
             herdr("session", "stop", SESSION, check=False)
             os.close(fd)

@@ -1,5 +1,5 @@
 """The window behind the hotkey: record, show the words, give them to meta, show the answer."""
-# Requirements: R-TALK-1, R-TALK-2, R-TALK-4, R-TALK-5, R-TALK-6, R-TALK-9
+# Requirements: R-TALK-1, R-TALK-2, R-TALK-4, R-TALK-5, R-TALK-6, R-TALK-9, R-SES-4
 import array
 import os
 import select
@@ -15,10 +15,12 @@ from .agents import of
 from .config import NAME, herdr, home, meta_status, read_json, result, settings, state_file
 from .ears import LONGEST, RATE, Live, Recording, engine, recorder
 from .quick import Quick
+from .sessions import go_on
 
 SPIN = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
 BOLD, DIM, RED, CYAN, GREEN, YELLOW, END = "\x1b[1m", "\x1b[2m", "\x1b[31m", "\x1b[36m", "\x1b[32m", "\x1b[33m", "\x1b[0m"
 F9, ENTER = "\x1b[20~", ("\r", "\n")
+F10 = "\x1b[21~"
 QUIET = 8      # seconds without work and without an answer, then something is wrong
 
 
@@ -148,8 +150,10 @@ def notify(began):
 
 def finish(*lines):
     """Shows the end of a request. True when the user wants to talk again."""
-    draw(*lines, "", (DIM, "F9: again    o: open meta    any other key: close"))
+    draw(*lines, "", (DIM, "F9: again   F10: next that waits   o: meta   else: close"))
     k = key(120)
+    if k == F10:
+        herdr("notification", "show", NAME, "--body", go_on())
     if k == "o":
         program = os.environ.get("HERDR_BIN_PATH", "herdr")
         os.execvp(program, [program, "agent", "attach", NAME])

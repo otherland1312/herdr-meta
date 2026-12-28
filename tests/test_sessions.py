@@ -1,4 +1,6 @@
 import json
+import os
+import time
 
 import pytest
 
@@ -43,9 +45,9 @@ def test_peek_shows_the_conversation(herdr, capsys):  # R-SES-2
     assert "second" in out and "first" not in out
 
 
-def test_jump_goes_to_the_session(herdr):  # R-SES-3
+def test_show_goes_to_the_session(herdr):  # R-SES-3
     herdr.add("w1:p1", "shop")
-    sessions.main(["jump", "sho"])
+    sessions.main(["show", "sho"])
     assert ["agent", "focus", "w1:p1"] in herdr.calls()
 
 
@@ -107,7 +109,7 @@ def test_a_target_must_be_clear(herdr):  # R-SEND-4
     herdr.add("w1:p1", "shop front")
     herdr.add("w1:p2", "shop back")
     assert "0 sessions" in refused("send", "shop", "hello")      # a part of a title is not enough to send
-    assert "2 sessions" in refused("jump", "shop")
+    assert "2 things" in refused("jump", "shop")
     assert "0 sessions" in refused("send", "garden", "hello")
     assert not prompts(herdr)
 
@@ -146,3 +148,79 @@ def test_the_window_sees_what_meta_does(herdr):  # R-TALK-5
     (config.home() / "state").mkdir(parents=True)
     sessions.main(["send", "shop", "hello"])
     assert config.read_json(config.state_file("progress"))["text"] == "Putting the message in"
+
+
+@pytest.fixture
+def waiting(herdr):
+    """Five sessions with a question, one finished, one that works, one that is seen. Gives the five, longest wait first."""
+    order = ["garden", "shop", "thesis", "game", "taxes"]
+    for i, name in enumerate(reversed(order)):
+        path = herdr.add(f"w{i}:p1", name, "blocked")
+        os.utime(path, (time.time() - 600 * (i + 1),) * 2)
+    herdr.add("w5:p1", "letter", "done")
+    herdr.add("w6:p1", "music", "working")
+    herdr.add("w7:p1", "photos", "idle")
+    return order
+
+
+def in_front(herdr):
+    herdr.state = json.loads((herdr.folder / "herdr.json").read_text())
+    return next((a["terminal_title_stripped"] for a in herdr.state["agents"] if a.get("focused")), None)
+
+
+def change(herdr, name, status):
+    """The user answers, or the session asks again."""
+    a = next(a for a in herdr.state["agents"] if a["terminal_title_stripped"] == name)
+    a["agent_status"], a["state_change_seq"] = status, a["state_change_seq"] + 1
+    herdr.save()
+
+
+def test_one_after_another_through_five_questions(herdr, waiting):  # R-SES-4
+    for name in waiting:
+        assert "asks you something" in sessions.go_on()
+        assert in_front(herdr) == name
+        change(herdr, name, "working")      # answered
+    assert sessions.go_on() == "letter is finished. This is the last one."
+    assert in_front(herdr) == "letter"
+    assert sessions.go_on() == "Nothing is waiting for you."
+    assert in_front(herdr) == "letter"
+
+
+def test_skipped_questions_come_again_in_the_next_round(herdr, waiting):  # R-SES-4
+    shown = []
+    for _ in range(6):
+        sessions.go_on()
+        shown.append(in_front(herdr))
+        if shown[-1] in ("garden", "game"):
+            change(herdr, shown[-1], "working")
+    assert shown == [*waiting, "letter"]
+    assert sessions.go_on() == "You have seen all. Still waiting: shop, thesis, taxes."
+    assert "2 more after this" in sessions.go_on()
+    assert in_front(herdr) == "shop"
+
+
+def test_a_new_question_comes_in_the_same_round(herdr, waiting):  # R-SES-4
+    sessions.go_on()
+    change(herdr, "garden", "working")
+    sessions.go_on()
+    change(herdr, "garden", "blocked")
+    sessions.go_on()
+    assert in_front(herdr) == "garden"
+
+
+def test_the_session_in_front_is_not_shown_again(herdr):  # R-SES-4
+    herdr.add("w1:p1", "garden", "blocked", focused=True)
+    assert sessions.go_on() == "Only the session in front of you is still waiting."
+    herdr.add("w2:p1", "shop", "blocked")
+    assert "shop" in sessions.go_on()
+
+
+def test_meta_itself_is_never_shown(herdr):  # R-SES-4
+    herdr.add("w1:p1", "Claude Code", "blocked", cwd=str(config.home()))      # it starts and has no name yet
+    assert sessions.go_on() == "Nothing is waiting for you."
+
+
+def test_nothing_is_written_while_going_through(herdr, waiting):  # R-SES-4, R-SEND-2
+    for _ in range(8):
+        sessions.go_on()
+    assert {tuple(c[:2]) for c in herdr.calls()} == {("agent", "list"), ("agent", "focus")}

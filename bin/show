@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+root=$(dirname "$(dirname "$(realpath "$0")")")
+py=$root/.venv/bin/python; [ -x "$py" ] || { echo "The speech recognition is not installed yet. Run: $root/scripts/build.sh"; read -rsn1; exit 1; }
+PYTHONPATH=$root exec "$py" -P -m herdr_meta.show "$@"

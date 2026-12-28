@@ -1,0 +1,660 @@
+[DOCUMENT]
+MID: 7a1e9c04d2b84f6c8e35b0a9c6d10002
+TITLE: herdr-meta test cases
+VERSION: 0.1
+OPTIONS:
+  VIEW_STYLE: Table
+  NODE_IN_TOC: True
+
+[GRAMMAR]
+ELEMENTS:
+- TAG: TEXT
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: False
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+- TAG: TEST_CASE
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: True
+  - TITLE: KIND
+    TYPE: SingleChoice(Automated, By hand, Automated and by hand)
+    REQUIRED: True
+  - TITLE: GIVEN
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STEPS
+    TYPE: String
+    REQUIRED: True
+  - TITLE: EXPECTED
+    TYPE: String
+    REQUIRED: True
+  RELATIONS:
+  - TYPE: Parent
+  - TYPE: File
+
+[TEXT]
+STATEMENT: >>>
+One test case for each requirement. TC-SES-4 checks R-SES-4. "Automated" means that the linked tests do these steps on every change. For "By hand" the results are in manual-checks.md.
+<<<
+
+[[SECTION]]
+TITLE: Talking
+
+[TEST_CASE]
+UID: TC-TALK-1
+TITLE: Speak and send with one key
+KIND: Automated
+GIVEN: >>>
+The window is closed. Meta runs.
+<<<
+STEPS: >>>
+1. Press the key and say "we have to do this".
+2. Press the key again.
+3. After the answer press the key once more.
+4. In a new recording press x.
+<<<
+EXPECTED: >>>
+The recording begins at once. The second press sends the words. The third begins a new request. The key x sends nothing. A recording that ends by itself asks before it sends.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-TALK-1
+
+[TEST_CASE]
+UID: TC-TALK-2
+TITLE: The words come during the recording
+KIND: Automated
+GIVEN: >>>
+A recording runs.
+<<<
+STEPS: >>>
+1. Say two sentences in English.
+2. Do the same in German.
+<<<
+EXPECTED: >>>
+Words stand in the window before the recording ends. Words that may still change are dim. German does not stay as English nonsense.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-TALK-2
+
+[TEST_CASE]
+UID: TC-TALK-3
+TITLE: A long recording keeps its beginning
+KIND: Automated
+GIVEN: >>>
+A recording runs that is longer than what is read at once.
+<<<
+STEPS: >>>
+1. Speak on.
+2. End the recording.
+<<<
+EXPECTED: >>>
+The first words are still in the final text. A sentence that was shown is not missing at the end.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-TALK-3
+
+[TEST_CASE]
+UID: TC-TALK-4
+TITLE: The text arrives in meta
+KIND: Automated
+GIVEN: >>>
+Meta is ready.
+<<<
+STEPS: >>>
+1. Say something and send it.
+<<<
+EXPECTED: >>>
+Meta has got exactly the final text, once, as a typed message.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-TALK-4
+
+[TEST_CASE]
+UID: TC-TALK-5
+TITLE: The window says what happens
+KIND: Automated
+GIVEN: >>>
+A request was sent.
+<<<
+STEPS: >>>
+1. Wait while meta works.
+2. Let meta answer.
+3. In another run let meta ask something itself, or stop without an answer.
+<<<
+EXPECTED: >>>
+A circle turns with words for the step. Then the answer stands there. A question of meta and a missing answer are named.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-TALK-5
+
+[TEST_CASE]
+UID: TC-TALK-6
+TITLE: Close at any time
+KIND: Automated
+GIVEN: >>>
+The window is open.
+<<<
+STEPS: >>>
+1. Press Escape during the recording.
+2. In another run press Escape while meta works.
+<<<
+EXPECTED: >>>
+The first sends nothing. The second closes the window, and the answer comes as a notification.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-TALK-6
+
+[TEST_CASE]
+UID: TC-TALK-7
+TITLE: Meta in a floating pane
+KIND: By hand
+GIVEN: >>>
+Meta runs.
+<<<
+STEPS: >>>
+1. Press Shift and F9.
+2. Type something to meta.
+3. Close the pane.
+<<<
+EXPECTED: >>>
+Meta is in front and answers. After closing, its session still runs.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-TALK-7
+
+[TEST_CASE]
+UID: TC-TALK-8
+TITLE: Without a graphics card
+KIND: Automated and by hand
+GIVEN: >>>
+There is no graphics card, or its memory is full.
+<<<
+STEPS: >>>
+1. Speak and send.
+<<<
+EXPECTED: >>>
+The smaller model does the work on the processor. Nothing is downloaded in the window.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-TALK-8
+
+[TEST_CASE]
+UID: TC-TALK-9
+TITLE: A name of the user
+KIND: Automated
+GIVEN: >>>
+"Langfuse" stands in words.txt.
+<<<
+STEPS: >>>
+1. Open the window.
+<<<
+EXPECTED: >>>
+The speech recognition gets this name before the titles of the sessions. Remarks and empty lines are left out.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-TALK-9
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Sessions
+
+[TEST_CASE]
+UID: TC-SES-1
+TITLE: Who waits longest
+KIND: Automated
+GIVEN: >>>
+Sessions that ask, are finished, are seen and work, with waits of different length.
+<<<
+STEPS: >>>
+1. Ask for the list.
+<<<
+EXPECTED: >>>
+Those that ask come first, then the finished ones, each group with the longest wait first. The last words of both sides are there.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-SES-1
+
+[TEST_CASE]
+UID: TC-SES-2
+TITLE: Read a conversation
+KIND: Automated
+GIVEN: >>>
+A session with several messages.
+<<<
+STEPS: >>>
+1. Ask for its last messages.
+<<<
+EXPECTED: >>>
+The messages of both sides come in order, without technical entries.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-SES-2
+
+[TEST_CASE]
+UID: TC-SES-3
+TITLE: Go to a session
+KIND: Automated
+GIVEN: >>>
+Several sessions with different titles.
+<<<
+STEPS: >>>
+1. Ask to go to one, with a part of its title.
+<<<
+EXPECTED: >>>
+herdr shows this session.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-SES-3
+
+[TEST_CASE]
+UID: TC-SES-4
+TITLE: Through five open questions
+KIND: Automated
+GIVEN: >>>
+Five sessions ask something. A sixth is finished, one works, one was seen already.
+<<<
+STEPS: >>>
+1. Press F10. The session that has waited longest is in front.
+2. Answer it, and press F10 again. Go on like this, but skip some without an answer.
+3. Press F10 after the last one.
+4. Press F10 again.
+5. In another run let an answered session ask something new before the round is over.
+<<<
+EXPECTED: >>>
+Each press shows the next of the five, then the finished one, and says how many are left. No session comes twice in a round. The working and the seen one never come. At the end the skipped ones are named, and the next press begins with them. The new question comes in the same round. Nothing is written into any session.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-SES-4
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Showing
+
+[TEST_CASE]
+UID: TC-SHOW-1
+TITLE: Show different things
+KIND: Automated
+GIVEN: >>>
+There are sessions, tabs and workspaces, a text file in the folder of a session, and a picture.
+<<<
+STEPS: >>>
+1. Ask for a tab and a workspace by name.
+2. Ask for the text file of the session.
+3. Ask for the picture.
+4. Ask for a longer text.
+5. Ask for something that does not exist, and for a name that fits twice.
+<<<
+EXPECTED: >>>
+herdr goes to the tab and the workspace. File and text stand in a pane over the others. The picture opens on the desktop. The last two are named as missing and as unclear, and nothing is shown.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-SHOW-1
+
+[TEST_CASE]
+UID: TC-SHOW-2
+TITLE: Hostile file and address
+KIND: Automated
+GIVEN: >>>
+A starter file of the desktop, a program, and a session that names one web address.
+<<<
+STEPS: >>>
+1. Ask for the starter file and the program.
+2. Ask for the address from the session.
+3. Ask for the same address with something added.
+4. Answer the question with no, then with yes.
+<<<
+EXPECTED: >>>
+The starter file is shown as text, the program is refused. The known address opens. The changed one asks first, and opens only after yes.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-SHOW-2
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Passing on
+
+[TEST_CASE]
+UID: TC-SEND-1
+TITLE: The message arrives
+KIND: Automated
+GIVEN: >>>
+A session is finished.
+<<<
+STEPS: >>>
+1. Send a message.
+2. In another run let the message not appear in the conversation.
+<<<
+EXPECTED: >>>
+The first is reported as sent. The second is reported as not confirmed, and is not sent again.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-SEND-1
+
+[TEST_CASE]
+UID: TC-SEND-2
+TITLE: A session that asks
+KIND: Automated
+GIVEN: >>>
+One session asks a question, one shows an unknown dialog.
+<<<
+STEPS: >>>
+1. Send a message to each.
+<<<
+EXPECTED: >>>
+Both are refused with the reason. Nothing is written into them.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-SEND-2
+
+[TEST_CASE]
+UID: TC-SEND-3
+TITLE: Text that is not sent
+KIND: Automated
+GIVEN: >>>
+A Claude Code session has text in its input box, in one or more lines.
+<<<
+STEPS: >>>
+1. Send a message to it.
+<<<
+EXPECTED: >>>
+It is refused and the text is named. A dim suggestion of the program does not count as text.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-SEND-3
+
+[TEST_CASE]
+UID: TC-SEND-4
+TITLE: An unclear target
+KIND: Automated
+GIVEN: >>>
+Two sessions have similar titles.
+<<<
+STEPS: >>>
+1. Send with a part of the title.
+2. Send a text that begins with a slash.
+<<<
+EXPECTED: >>>
+Both are refused. Nothing is sent.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-SEND-4
+
+[TEST_CASE]
+UID: TC-SEND-5
+TITLE: The log
+KIND: Automated
+GIVEN: >>>
+A session is finished.
+<<<
+STEPS: >>>
+1. Send a message.
+<<<
+EXPECTED: >>>
+The log has a new line with time, session, text and whether it arrived.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-SEND-5
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Exchangeable parts
+
+[TEST_CASE]
+UID: TC-MOD-1
+TITLE: Meta in another agent
+KIND: Automated
+GIVEN: >>>
+The settings name Claude Code, OpenCode or Codex, a model and one more argument.
+<<<
+STEPS: >>>
+1. Start meta.
+<<<
+EXPECTED: >>>
+herdr starts this agent with the argument. The rules stand in the file that it reads, with those of the user.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-MOD-1
+
+[TEST_CASE]
+UID: TC-MOD-2
+TITLE: A message to another agent
+KIND: Automated
+GIVEN: >>>
+A Codex session is finished, a Gemini session asks something.
+<<<
+STEPS: >>>
+1. List both.
+2. Send a message to the first.
+3. Send again while it works.
+<<<
+EXPECTED: >>>
+Both are listed with the end of their screen. The first message arrives. The second is refused.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-MOD-2
+
+[TEST_CASE]
+UID: TC-MOD-3
+TITLE: Another speech recognition
+KIND: Automated
+GIVEN: >>>
+The settings name a program for it.
+<<<
+STEPS: >>>
+1. Speak and send.
+2. In another run name a program that fails or does not exist.
+<<<
+EXPECTED: >>>
+The program gets a WAV file, and its text is used. An error is named.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-MOD-3
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Lists and privacy
+
+[TEST_CASE]
+UID: TC-LIST-1
+TITLE: The lists of the user
+KIND: Automated
+GIVEN: >>>
+To-dos stand in todo.md.
+<<<
+STEPS: >>>
+1. Change the file in an editor.
+2. Start meta anew.
+<<<
+EXPECTED: >>>
+The change is still there.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-LIST-1
+
+[TEST_CASE]
+UID: TC-PRIV-1
+TITLE: The voice stays here
+KIND: Automated
+GIVEN: >>>
+The speech model is not on the computer.
+<<<
+STEPS: >>>
+1. Open the window and speak.
+2. Close the window.
+<<<
+EXPECTED: >>>
+Nothing is downloaded, and the window says that the setup is needed. After closing, nothing records.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-PRIV-1
+
+[TEST_CASE]
+UID: TC-PRIV-2
+TITLE: The rights of meta
+KIND: Automated
+GIVEN: >>>
+The files with permissions for Claude Code and OpenCode.
+<<<
+STEPS: >>>
+1. Compare them with the list of allowed commands and files.
+2. Put a Python file with the name of a library into the folder of meta, and run a command.
+<<<
+EXPECTED: >>>
+Only the own commands and lists are allowed, and herdr is forbidden. The file is not run.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-PRIV-2
+
+[TEST_CASE]
+UID: TC-PRIV-3
+TITLE: A changed speech model
+KIND: Automated
+GIVEN: >>>
+The download gives another file than the one that was tested.
+<<<
+STEPS: >>>
+1. Run the setup.
+<<<
+EXPECTED: >>>
+The file is refused and removed.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-PRIV-3
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Setting up
+
+[TEST_CASE]
+UID: TC-SET-1
+TITLE: Install
+KIND: Automated
+GIVEN: >>>
+A herdr without the plugin.
+<<<
+STEPS: >>>
+1. Install it.
+2. Press F9.
+<<<
+EXPECTED: >>>
+herdr accepts it with all its actions, and the window opens and listens.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-SET-1
+
+[TEST_CASE]
+UID: TC-SET-2
+TITLE: Update
+KIND: Automated
+GIVEN: >>>
+Meta has old rules and own lists. Another folder has a CLAUDE.md of the user.
+<<<
+STEPS: >>>
+1. Start the new version.
+2. Choose the other folder as home.
+<<<
+EXPECTED: >>>
+The rules are new and the lists unchanged. The other folder is refused.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-SET-2
+
+[TEST_CASE]
+UID: TC-SET-3
+TITLE: Only one meta
+KIND: Automated
+GIVEN: >>>
+Meta does not run.
+<<<
+STEPS: >>>
+1. Start it twice at the same time.
+2. Restart herdr.
+<<<
+EXPECTED: >>>
+One session was started. After the restart the restored one is used.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-SET-3
+
+[TEST_CASE]
+UID: TC-SET-4
+TITLE: The keys
+KIND: Automated
+GIVEN: >>>
+A settings file of herdr with other entries.
+<<<
+STEPS: >>>
+1. Run the setup and agree. In another run do not agree.
+2. Let herdr refuse the new file.
+3. Use one of the keys for something else.
+<<<
+EXPECTED: >>>
+The keys are added only after yes, and a copy is kept. After the refusal the old file is back. A used key is not taken.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-SET-4
+
+[TEST_CASE]
+UID: TC-SET-5
+TITLE: Something is wrong
+KIND: Automated
+GIVEN: >>>
+A setting has a wrong name.
+<<<
+STEPS: >>>
+1. Run the setup with everything there.
+2. Read the wrong setting.
+<<<
+EXPECTED: >>>
+The first says that all is ready. The second names the file and the setting.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-SET-5
+
+[[/SECTION]]

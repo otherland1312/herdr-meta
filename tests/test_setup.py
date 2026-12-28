@@ -82,7 +82,7 @@ def test_after_a_restart_of_herdr_the_session_works_again(herdr):  # R-SET-3
 
 def test_meta_may_only_use_its_own_tools():  # R-SEND-2, R-PRIV-2
     p = json.loads((ROOT / "home" / "claude.json").read_text())["permissions"]
-    mine = r"Bash\(bin/meta (sessions|peek|send|jump):\*\)|Edit\(/(todo\.md|notes\.md|projects\.md|words\.txt)\)"
+    mine = r"Bash\(bin/meta (sessions|peek|send|show|next):\*\)|Edit\(/(todo\.md|notes\.md|projects\.md|words\.txt)\)"
     assert all(re.fullmatch(mine, a) for a in p["allow"])
     assert "Bash(herdr:*)" in p["deny"]
     assert p["defaultMode"] == "default"      # acceptEdits would let it write programs
@@ -114,7 +114,7 @@ def test_two_starts_at_once_make_one_meta(herdr):  # R-SET-3
     assert sum(c[:2] == ["workspace", "create"] for c in herdr.calls()) == 1
 
 
-@pytest.mark.parametrize("answer, keys", [("y", 2), ("n", 0)])
+@pytest.mark.parametrize("answer, keys", [("y", 3), ("n", 0)])
 def test_the_whole_setup(herdr, monkeypatch, capsys, answer, keys):  # R-SET-4, R-SET-5
     class Ears:
         error, device = None, "cpu"
@@ -144,7 +144,7 @@ def test_adds_keys_and_keeps_a_copy(herdr):  # R-SET-4
     path.write_text('[keys]\nprefix = "ctrl+b"\n')
     backup = setup.add_keys(path, setup.missing_keys(path.read_text()))
     keys = tomllib.loads(path.read_text())["keys"]
-    assert keys["prefix"] == "ctrl+b" and {k["key"] for k in keys["command"]} == {"f9", "shift+f9"}
+    assert keys["prefix"] == "ctrl+b" and {k["key"] for k in keys["command"]} == {"f9", "f10", "shift+f9"}
     assert backup.read_text() == '[keys]\nprefix = "ctrl+b"\n'
     assert setup.missing_keys(path.read_text()) == ""
 
@@ -183,6 +183,7 @@ def test_a_wrong_setting_is_named(herdr):  # R-SET-5
 def test_manifest_fits_the_files():  # R-SET-1
     m = tomllib.loads((ROOT / "herdr-plugin.toml").read_text())
     assert m["version"] == tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]
-    assert {a["id"] for a in m["actions"]} == {p["id"] for p in m["panes"]} == {"talk", "open", "setup"}
+    assert {a["id"] for a in m["actions"]} == {"talk", "next", "open", "setup"}
+    assert {p["id"] for p in m["panes"]} == {"talk", "show", "open", "setup"}
     for part in m["actions"] + m["panes"] + m["build"] + m["startup"]:
         assert (ROOT / part["command"][1]).exists()

@@ -23,6 +23,7 @@ class Herdr:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("".join(json.dumps({"type": r, "message": {"content": t}}) + "\n" for r, t in talk))
         self.state["agents"].append({"pane_id": pane, "terminal_title_stripped": title, "agent": "claude", "agent_status": status,
+                                     "state_change_seq": 1,
                                      "agent_session": {"value": f"id-{pane}"}, "cwd": "/work", "transcript": str(path)} | more)
         self.save()
         return path
