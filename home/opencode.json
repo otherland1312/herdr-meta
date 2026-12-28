@@ -1,0 +1,19 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "permission": {
+    "*": "ask",
+    "read": "allow",
+    "edit": {
+      "*": "ask",
+      "todo.md": "allow",
+      "notes.md": "allow",
+      "projects.md": "allow",
+      "words.txt": "allow"
+    },
+    "bash": {
+      "*": "ask",
+      "bin/meta *": "allow",
+      "herdr *": "deny"
+    }
+  }
+}

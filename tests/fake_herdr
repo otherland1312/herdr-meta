@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+"""A small herdr for the tests: agents from a file, and a log of every call."""
+import json
+import os
+import pathlib
+import subprocess
+import sys
+
+folder = pathlib.Path(os.environ["FAKE_HERDR"])
+state = json.loads((folder / "herdr.json").read_text())
+args = sys.argv[1:]
+with open(folder / "calls.jsonl", "a") as f:
+    f.write(json.dumps(args) + "\n")
+
+
+def out(result):
+    print(json.dumps({"id": "fake", "result": result}))
+    sys.exit()
+
+
+def fail(code):
+    print(json.dumps({"error": {"code": code, "message": code}}))
+    sys.exit(1)
+
+
+def agent(target):
+    return next((a for a in state["agents"] if target in (a["pane_id"], a.get("name"))), None) or fail("agent_not_found")
+
+
+def save():
+    (folder / "herdr.json").write_text(json.dumps(state))
+
+
+match args:
+    case ["agent", "list"]:
+        out({"agents": state["agents"]})
+    case ["agent", "get", target]:
+        out({"agent": agent(target)})
+    case ["agent", "rename", target, name]:
+        agent(target)["name"] = name
+        save()
+        out({"type": "ok"})
+    case ["agent", "prompt", target, text]:
+        a = agent(target)
+        if a["agent_status"] == "blocked":
+            fail("agent_blocked")
+        if path := a.get("transcript"):
+            with open(path, "a") as f:
+                f.write(json.dumps({"type": "user", "message": {"content": text}}, ensure_ascii=False) + "\n")
+        if a.get("agent") != "claude":
+            a["screen"] = a.get("screen", "") + "\n> " + text
+            save()
+        if answer := state.get("answer"):      # meta answers through its real hook
+            subprocess.run([sys.executable, "-m", "herdr_meta.hook"], text=True, check=True,
+                           input=json.dumps({"hook_event_name": "Stop", "last_assistant_message": answer}))
+        out({"type": "ok"})
+    case ["agent", "read", target, *_]:
+        print(agent(target).get("screen", ""))
+    case ["agent", "focus", target]:
+        agent(target)
+        out({"type": "ok"})
+    case ["pane", "read", target, *_]:
+        print(agent(target).get("screen", "❯ "))
+    case ["workspace", "create", *_]:
+        out({"root_pane": {"pane_id": "w9:p1"}})
+    case ["agent", "start", name, *_]:
+        state["agents"].append({"pane_id": "w9:p1", "name": name, "agent": "claude", "agent_status": "idle"})
+        save()
+        out({"type": "ok"})
+    case ["config", "check"]:
+        sys.exit(state.get("config_check", 0))
+    case _:
+        out({"type": "ok"})

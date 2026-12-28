@@ -1,0 +1,53 @@
+id = "herdr-meta"
+name = "Meta"
+version = "0.1.0"
+min_herdr_version = "0.9.0"
+description = "Speak to all your agent sessions through one: it finds the right session, passes your words on, and says where you are needed"
+platforms = ["linux", "macos"]
+
+# Makes .venv with the speech recognition. Needs uv.
+[[build]]
+command = ["bash", "scripts/build.sh"]
+
+# After a restart of herdr: the meta session gets its name back. Starts no new session.
+[[startup]]
+command = ["bash", "bin/start", "--restore"]
+
+[[actions]]
+id = "talk"
+title = "Talk to meta"
+command = ["bash", "bin/popup", "talk"]
+
+[[actions]]
+id = "open"
+title = "Open meta in a floating pane"
+command = ["bash", "bin/popup", "open"]
+
+[[actions]]
+id = "setup"
+title = "Set up and check meta"
+command = ["bash", "bin/popup", "setup"]
+
+[[panes]]
+id = "talk"
+title = "Talk to meta"
+placement = "popup"
+width = "70%"
+height = "50%"
+command = ["bash", "bin/talk"]
+
+[[panes]]
+id = "open"
+title = "meta"
+placement = "popup"
+width = "85%"
+height = "85%"
+command = ["bash", "bin/open"]
+
+[[panes]]
+id = "setup"
+title = "Set up meta"
+placement = "popup"
+width = "80%"
+height = "70%"
+command = ["bash", "bin/setup"]

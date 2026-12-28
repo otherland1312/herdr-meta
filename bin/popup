@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# An action cannot draw. It asks herdr to open the pane with the same name.
+exec "${HERDR_BIN_PATH:-herdr}" plugin pane open --plugin herdr-meta --entrypoint "$1"

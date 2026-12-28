@@ -1,0 +1,31 @@
+[project]
+name = "herdr-meta"
+version = "0.1.0"
+description = "One session above all your herdr agent sessions, for your voice"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = [
+    "faster-whisper>=1.2",
+    "sherpa-onnx>=1.12",
+]
+
+[project.optional-dependencies]
+cuda = ["nvidia-cublas-cu12", "nvidia-cudnn-cu12>=9"]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 130
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+ignore = ["S603", "S606", "S607", "S101", "S108"]      # it starts herdr and claude on purpose
+[tool.ruff.lint.per-file-ignores]
+"{demo,docs}/**" = ["E501"]
+"tests/{trace,notes}.py" = ["E501"]
+[tool.pytest.ini_options]
+testpaths = ["tests"]

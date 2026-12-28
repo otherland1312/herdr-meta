@@ -1,0 +1,74 @@
+name: Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:      # a release runs them too
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  checks:
+    name: Quick checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: tests/check.sh
+  tests:
+    name: Tests, Python ${{ matrix.python }}, ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        os: [ubuntu-latest]
+        python: ["3.11", "3.14"]
+        include:
+          - {os: macos-latest, python: "3.13"}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv sync --frozen --python ${{ matrix.python }}
+      - run: .venv/bin/python -m pytest -q
+  herdr:
+    name: In a real herdr
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      HERDR: v0.9.5
+      HERDR_SHA256: 14d9e8bc8b4a9e0118d77c32266f76d461f09b40342eb23752960bd89f59929d
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Get herdr and check that it is the right file
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          gh release download "$HERDR" --repo herdrdev/herdr --pattern herdr-linux-x86_64 --output "$RUNNER_TEMP/bin/herdr"
+          echo "$HERDR_SHA256  $RUNNER_TEMP/bin/herdr" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/bin/herdr"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: scripts/build.sh
+      - run: python3 tests/smoke.py
+  speech:
+    name: Real speech, live
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: sudo apt-get update -q && sudo apt-get install -yq espeak-ng ffmpeg
+      - uses: actions/cache@v6.1.0
+        with:
+          path: |
+            ~/.cache/huggingface
+            ~/.cache/herdr-meta
+          key: speech-models-1
+      - run: uv sync --frozen
+      - run: .venv/bin/python -m pytest -q -s tests/test_ears.py -k real_speech
+        env:
+          SPEECH: small

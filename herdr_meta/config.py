@@ -1,0 +1,86 @@
+"""Settings, folders and the call to herdr."""
+# Requirements: R-SET-2, R-SET-5, R-MOD-3
+import hashlib
+import json
+import os
+import subprocess
+import time
+import tomllib
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+NAME = "meta"
+DEFAULTS = {
+    "home": "~/.local/share/herdr-meta",  # the folder of the meta session: its lists and its log
+    "agent": "claude",                    # the program that meta runs in: any kind that herdr can start
+    "model": "",                          # the model of meta. Empty: sonnet for Claude Code, else what the agent has as default
+    "agent_args": [],                     # more arguments for the start of the agent
+    "speech_model": "auto",               # auto: large-v3-turbo on a graphics card, small on the processor
+    "speech_command": "",                 # your own speech recognition: a command that gets a WAV file and prints the text
+    "language": "auto",                   # auto, or a code such as "en" or "de"
+    "recorder": "",                       # empty: arecord, parecord, rec or ffmpeg, whichever is there
+    "live": True,                         # show the words while you speak
+}
+
+
+def config_file():
+    folder = os.environ.get("HERDR_PLUGIN_CONFIG_DIR")
+    base = os.environ.get("XDG_CONFIG_HOME") or "~/.config"
+    return Path(folder or f"{base}/herdr/plugins/config/herdr-meta").expanduser() / "config.toml"
+
+
+def settings():
+    path, own = config_file(), {}
+    if path.exists():
+        own = tomllib.loads(path.read_text())
+        if unknown := set(own) - set(DEFAULTS):
+            raise ValueError(f"{path}: unknown setting {', '.join(sorted(unknown))}")
+    return DEFAULTS | own
+
+
+def home():
+    return Path(os.environ.get("HERDR_META_HOME") or settings()["home"]).expanduser()
+
+
+def state_file(name):
+    """Between the window and the hook. Each herdr session has its own meta, and so its own file."""
+    key = hashlib.sha256(os.environ.get("HERDR_SOCKET_PATH", "").encode()).hexdigest()[:8]
+    return home() / "state" / f"{name}-{key}.json"
+
+
+def herdr(*args, timeout=20):
+    """Exit code and text of a herdr command."""
+    r = subprocess.run([os.environ.get("HERDR_BIN_PATH", "herdr"), *map(str, args)],
+                       capture_output=True, text=True, timeout=timeout)
+    return r.returncode, (r.stdout or r.stderr).strip()
+
+
+def result(*args):
+    """The result of a herdr command that answers with JSON, or None when it failed."""
+    code, out = herdr(*args)
+    return None if code else json.loads(out)["result"]
+
+
+def meta_status():
+    """idle, working, blocked, done or unknown. None when the meta session does not run."""
+    r = result("agent", "get", NAME)
+    return r and r["agent"]["agent_status"]
+
+
+def write_json(path, data):
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False))
+    tmp.replace(path)
+
+
+def say(name, text):
+    """For the window: name is progress or reply."""
+    state_file(name).parent.mkdir(parents=True, exist_ok=True)
+    write_json(state_file(name), {"time": time.time(), "text": text})
+
+
+def read_json(path):
+    try:
+        return json.loads(path.read_text())
+    except (OSError, ValueError):
+        return None

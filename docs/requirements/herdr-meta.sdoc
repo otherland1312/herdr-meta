@@ -1,0 +1,616 @@
+[DOCUMENT]
+MID: 7a1e9c04d2b84f6c8e35b0a9c6d10001
+TITLE: herdr-meta requirements
+VERSION: 0.1
+OPTIONS:
+  VIEW_STYLE: Table
+  NODE_IN_TOC: True
+
+[GRAMMAR]
+ELEMENTS:
+- TAG: TEXT
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: False
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+- TAG: NEED
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: SOURCE
+    TYPE: String
+    REQUIRED: True
+- TAG: REQUIREMENT
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATUS
+    TYPE: SingleChoice(Draft, Approved, Implemented, Rejected)
+    REQUIRED: True
+  - TITLE: PRIORITY
+    TYPE: SingleChoice(Must, Should, Could)
+    REQUIRED: True
+  - TITLE: RELEASE
+    TYPE: SingleChoice(0.1, Later)
+    REQUIRED: True
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: RATIONALE
+    TYPE: String
+    REQUIRED: False
+  - TITLE: VERIFICATION
+    TYPE: String
+    REQUIRED: True
+  RELATIONS:
+  - TYPE: Parent
+- TAG: NON_REQUIREMENT
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: RATIONALE
+    TYPE: String
+    REQUIRED: True
+- TAG: DECISION
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATUS
+    TYPE: SingleChoice(Open, Decided)
+    REQUIRED: True
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: RECOMMENDATION
+    TYPE: String
+    REQUIRED: True
+  RELATIONS:
+  - TYPE: Parent
+- TAG: RISK
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: MITIGATION
+    TYPE: String
+    REQUIRED: True
+  RELATIONS:
+  - TYPE: Parent
+
+[[SECTION]]
+TITLE: How to read this document
+
+[TEXT]
+STATEMENT: >>>
+NEED is what the user asked for. REQUIREMENT is what the program shall do, with the need it serves and how it is checked.
+<<<
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Needs
+
+[NEED]
+UID: N-1
+TITLE: Speak to one, reach all
+STATEMENT: >>>
+One session above all agent sessions, for the voice. It knows them and passes on what I say.
+<<<
+SOURCE: User, 2026-12-28
+
+[NEED]
+UID: N-2
+TITLE: Know where I am needed
+STATEMENT: >>>
+It tells me which session waits for me, and for what.
+<<<
+SOURCE: User, 2026-12-28
+
+[NEED]
+UID: N-3
+TITLE: See my words
+STATEMENT: >>>
+The words appear in the window while I speak.
+<<<
+SOURCE: User, 2026-12-28
+
+[NEED]
+UID: N-4
+TITLE: Lists
+STATEMENT: >>>
+It keeps to-dos, notes and projects.
+<<<
+SOURCE: User, 2026-12-27
+
+[NEED]
+UID: N-5
+TITLE: A plugin for everybody
+STATEMENT: >>>
+Others can install it, with a readme, tests and releases.
+<<<
+SOURCE: User, 2026-12-28
+
+[NEED]
+UID: N-7
+TITLE: Everybody can run it
+STATEMENT: >>>
+The parts are modular, so that everybody can run it, whatever agent, computer or speech recognition they use.
+<<<
+SOURCE: User, 2026-12-28
+
+[NEED]
+UID: N-6
+TITLE: Safe to leave alone
+STATEMENT: >>>
+It never answers for me, and my voice stays on my computer.
+<<<
+SOURCE: Author's proposal, 2026-12-28
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Talking
+
+[REQUIREMENT]
+UID: R-TALK-1
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: 0.1
+TITLE: One key
+STATEMENT: >>>
+A key shall open a window over any pane and record at once. The same key or Enter shall end the recording and send it. After the answer the key shall start the next request.
+<<<
+VERIFICATION: Test in a terminal
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-1
+
+[REQUIREMENT]
+UID: R-TALK-2
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: 0.1
+TITLE: Words while you speak
+STATEMENT: >>>
+The window shall show the words during the recording. Words that may still change shall be dim.
+<<<
+VERIFICATION: Test with a real speech model and in a terminal
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-3
+
+[REQUIREMENT]
+UID: R-TALK-3
+STATUS: Implemented
+PRIORITY: Should
+RELEASE: 0.1
+TITLE: Long recordings
+STATEMENT: >>>
+The delay of the words shall not grow with the length of the recording, and no word at the beginning shall get lost.
+<<<
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-3
+
+[REQUIREMENT]
+UID: R-TALK-4
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: 0.1
+TITLE: To meta as typed text
+STATEMENT: >>>
+The final text shall go to the session meta as if the user had typed it.
+<<<
+VERIFICATION: Test in a terminal
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-1
+
+[REQUIREMENT]
+UID: R-TALK-5
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: 0.1
+TITLE: Show what happens
+STATEMENT: >>>
+A turning circle and a few words shall say what meta does. Then the answer shall stand in the window. When meta asks something itself, the window shall say so.
+<<<
+VERIFICATION: Test in a terminal
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-1
+
+[REQUIREMENT]
+UID: R-TALK-6
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: 0.1
+TITLE: Close at any time
+STATEMENT: >>>
+Escape during the recording shall send nothing. Escape while meta works shall close the window, and the answer shall come as a notification.
+<<<
+VERIFICATION: Test in a terminal
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-1
+
+[REQUIREMENT]
+UID: R-TALK-7
+STATUS: Implemented
+PRIORITY: Should
+RELEASE: 0.1
+TITLE: Type and read
+STATEMENT: >>>
+A key shall open the session meta itself in a floating pane. Closing the pane shall not end the session.
+<<<
+VERIFICATION: Manual check
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-1
+
+[REQUIREMENT]
+UID: R-TALK-8
+STATUS: Implemented
+PRIORITY: Should
+RELEASE: 0.1
+TITLE: Works without a graphics card
+STATEMENT: >>>
+When the graphics card is missing or full, the processor shall do the work with a smaller model that the setup has downloaded.
+<<<
+VERIFICATION: Test and manual check
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-5
+
+[REQUIREMENT]
+UID: R-TALK-9
+STATUS: Implemented
+PRIORITY: Should
+RELEASE: 0.1
+TITLE: Own names
+STATEMENT: >>>
+The user shall be able to list names and special words, by hand or by voice, and the text that is sent shall use their spelling.
+<<<
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-1
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Sessions
+
+[REQUIREMENT]
+UID: R-SES-1
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: 0.1
+TITLE: Who waits longest
+STATEMENT: >>>
+The list of sessions shall begin with those that ask something, then those that are finished, longest wait first, each with the last words of both sides.
+<<<
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-2
+
+[REQUIREMENT]
+UID: R-SES-2
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: 0.1
+TITLE: Read more
+STATEMENT: >>>
+Meta shall be able to read the last messages of one session.
+<<<
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-2
+
+[REQUIREMENT]
+UID: R-SES-3
+STATUS: Implemented
+PRIORITY: Should
+RELEASE: 0.1
+TITLE: Go there
+STATEMENT: >>>
+Meta shall show a session on the screen when the user asks for it.
+<<<
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-2
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Passing on
+
+[REQUIREMENT]
+UID: R-SEND-1
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: 0.1
+TITLE: Check the arrival
+STATEMENT: >>>
+After a message is sent, the conversation of the session shall be checked for it. Without a proof meta shall say so and not send again.
+<<<
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-1
+
+[REQUIREMENT]
+UID: R-SEND-2
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: 0.1
+TITLE: Never answer for the user
+STATEMENT: >>>
+Nothing shall be written into a session that asks a question, shows a dialog or has an unclear state.
+<<<
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-6
+
+[REQUIREMENT]
+UID: R-SEND-3
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: 0.1
+TITLE: Keep unsent text
+STATEMENT: >>>
+Nothing shall be written into a session where the user has text that is not sent.
+<<<
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-6
+
+[REQUIREMENT]
+UID: R-SEND-4
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: 0.1
+TITLE: A clear target
+STATEMENT: >>>
+A message shall need exactly one matching session, and shall not begin like a command.
+<<<
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-6
+
+[REQUIREMENT]
+UID: R-SEND-5
+STATUS: Implemented
+PRIORITY: Should
+RELEASE: 0.1
+TITLE: Log
+STATEMENT: >>>
+Each message shall be recorded with time, session and text.
+<<<
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-6
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Exchangeable parts
+
+[REQUIREMENT]
+UID: R-MOD-1
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: 0.1
+TITLE: Meta in any agent
+STATEMENT: >>>
+Meta shall run in any agent that herdr can start. What is special about one kind of agent shall be in one file.
+<<<
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-7
+
+[REQUIREMENT]
+UID: R-MOD-2
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: 0.1
+TITLE: Messages to any agent
+STATEMENT: >>>
+Meta shall list, read and message every agent that herdr knows. What the program cannot know about an agent, it shall not claim.
+<<<
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-7
+
+[REQUIREMENT]
+UID: R-MOD-3
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: 0.1
+TITLE: Own speech recognition and recorder
+STATEMENT: >>>
+The user shall be able to replace the speech recognition and the recorder with any program.
+<<<
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-7
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Lists and privacy
+
+[REQUIREMENT]
+UID: R-LIST-1
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: 0.1
+TITLE: To-dos, notes and projects
+STATEMENT: >>>
+Meta shall keep three Markdown files that the user can read and change with any editor.
+<<<
+VERIFICATION: Manual check
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-4
+
+[REQUIREMENT]
+UID: R-PRIV-1
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: 0.1
+TITLE: The voice stays here
+STATEMENT: >>>
+Speech shall become text on the user's computer. The window shall not contact the internet for it.
+<<<
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-6
+
+[REQUIREMENT]
+UID: R-PRIV-3
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: 0.1
+TITLE: Only the known model
+STATEMENT: >>>
+The model for the live words shall be used only when the downloaded file is exactly the one that was tested.
+<<<
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-6
+
+[REQUIREMENT]
+UID: R-PRIV-2
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: 0.1
+TITLE: Few rights
+STATEMENT: >>>
+Meta shall run only its four own commands without asking, and shall not call herdr directly.
+<<<
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-6
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Setting up
+
+[REQUIREMENT]
+UID: R-SET-1
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: 0.1
+TITLE: A herdr plugin
+STATEMENT: >>>
+The program shall install as a herdr plugin with one command and keep all it installs in its own folder.
+<<<
+VERIFICATION: Test in a real herdr
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-5
+
+[REQUIREMENT]
+UID: R-SET-2
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: 0.1
+TITLE: Updates keep the lists
+STATEMENT: >>>
+An update shall bring new rules to meta and leave the user's lists, and shall not replace a folder that is not its own.
+<<<
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-5
+
+[REQUIREMENT]
+UID: R-SET-3
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: 0.1
+TITLE: One meta
+STATEMENT: >>>
+Meta shall start when it is first needed, and only once. After a restart of herdr the restored session shall be used again.
+<<<
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-5
+
+[REQUIREMENT]
+UID: R-SET-4
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: 0.1
+TITLE: Ask before keys change
+STATEMENT: >>>
+The setup shall show the lines for herdr's settings, ask, keep a copy, take the copy back when herdr refuses, and not take a key that is in use.
+<<<
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-5
+
+[REQUIREMENT]
+UID: R-SET-5
+STATUS: Implemented
+PRIORITY: Should
+RELEASE: 0.1
+TITLE: Say what is wrong
+STATEMENT: >>>
+The setup shall check Claude Code, microphone, speech model and keys, and a wrong setting shall be named.
+<<<
+VERIFICATION: Test and manual check
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-5
+
+[[/SECTION]]

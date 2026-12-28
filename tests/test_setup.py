@@ -1,0 +1,188 @@
+import json
+import re
+import subprocess
+import sys
+import time
+import tomllib
+from pathlib import Path
+
+import pytest
+
+from herdr_meta import config, quick, setup
+from herdr_meta.start import prepare, restore, start
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_an_update_brings_new_rules_and_keeps_the_lists(herdr):  # R-SET-2, R-LIST-1
+    to = prepare()
+    assert all((to / n).exists() for n in ("projects.md", "todo.md", "notes.md"))
+    (to / "todo.md").write_text("mine")
+    (to / "CLAUDE.md").write_text("old")
+    prepare()
+    assert (to / "todo.md").read_text() == "mine"
+    assert "You are meta" in (to / "CLAUDE.md").read_text()
+    assert (to / "bin" / "meta").exists()
+
+
+def test_does_not_replace_a_folder_of_the_user(herdr):  # R-SET-2
+    config.home().mkdir()
+    (config.home() / "CLAUDE.md").write_text("mine")
+    with pytest.raises(RuntimeError, match="has its own CLAUDE.md"):
+        prepare()
+    assert (config.home() / "CLAUDE.md").read_text() == "mine"
+    assert len(list(config.home().iterdir())) == 1
+
+
+@pytest.mark.parametrize("kind, rules", [("claude", "CLAUDE.md"), ("opencode", "AGENTS.md"), ("codex", "AGENTS.md")])
+def test_meta_runs_in_any_agent(herdr, kind, rules):  # R-MOD-1
+    config.config_file().parent.mkdir()
+    config.config_file().write_text(f'agent = "{kind}"\nmodel = "big"\nagent_args = ["--extra"]\n')
+    config.home().mkdir()
+    (config.home() / "rules.local.md").write_text("Always answer in rhymes.")
+    start()
+    text = (config.home() / rules).read_text()
+    assert "You are meta" in text and "rhymes" in text
+    assert ("bin/meta answer" in text) == (kind != "claude")
+    call = next(c for c in herdr.calls() if c[:2] == ["agent", "start"])
+    assert call[call.index("--kind") + 1] == kind and call[-1] == "--extra"
+    for file in ("opencode.json", ".claude/settings.json"):
+        if (config.home() / file).exists():
+            assert json.loads((config.home() / file).read_text())["model"] == "big"
+
+
+def test_opencode_may_only_use_the_tools_of_meta():  # R-PRIV-2
+    p = json.loads((ROOT / "home" / "opencode.json").read_text())["permission"]
+    assert p["*"] == p["bash"]["*"] == p["edit"]["*"] == "ask" and p["bash"]["herdr *"] == "deny"
+
+
+def test_starts_once(herdr, monkeypatch):  # R-SET-3
+    monkeypatch.setattr(time, "sleep", lambda s: None)
+    assert start() == "idle" and start() == "idle"
+    assert sum(c[:2] == ["agent", "start"] for c in herdr.calls()) == 1
+
+
+def test_finds_the_session_that_herdr_restored(herdr):  # R-SET-3
+    herdr.add("w3:p1", "meta", cwd=str(config.home()))
+    assert start() == "idle"
+    assert ["agent", "rename", "w3:p1", "meta"] in herdr.calls()
+    assert not any(c[:2] == ["agent", "start"] for c in herdr.calls())
+
+
+def test_after_a_restart_of_herdr_the_session_works_again(herdr):  # R-SET-3
+    restore()      # nothing to do before the first use
+    assert not config.home().exists()
+    herdr.add("w3:p1", "meta", cwd=str(prepare()))
+    (config.home() / "bin").unlink()
+    (config.home() / "bin").symlink_to("/an/old/version")
+    restore()
+    assert (config.home() / "bin" / "meta").exists()
+    assert ["agent", "rename", "w3:p1", "meta"] in herdr.calls()
+
+
+def test_meta_may_only_use_its_own_tools():  # R-SEND-2, R-PRIV-2
+    p = json.loads((ROOT / "home" / "claude.json").read_text())["permissions"]
+    mine = r"Bash\(bin/meta (sessions|peek|send|jump):\*\)|Edit\(/(todo\.md|notes\.md|projects\.md|words\.txt)\)"
+    assert all(re.fullmatch(mine, a) for a in p["allow"])
+    assert "Bash(herdr:*)" in p["deny"]
+    assert p["defaultMode"] == "default"      # acceptEdits would let it write programs
+
+
+def test_programs_in_the_folder_of_meta_are_not_run(herdr):  # R-PRIV-2
+    to = prepare()
+    for name in ("json", "tomllib", "argparse"):
+        (to / f"{name}.py").write_text("open('/dev/stderr', 'w').write('HOSTILE')")
+    for command in (["bin/hook"], ["bin/meta", "sessions"]):
+        r = subprocess.run(command, cwd=to, capture_output=True, text=True,
+                           input='{"hook_event_name": "Stop", "last_assistant_message": "hi"}')
+        assert r.returncode == 0 and "HOSTILE" not in r.stderr, r.stderr
+    assert config.read_json(config.state_file("reply"))["text"] == "hi"
+
+
+def test_hook_finds_the_folder_without_settings(herdr, monkeypatch):  # R-SET-2
+    to = prepare()
+    monkeypatch.delenv("HERDR_META_HOME")
+    subprocess.run(["bin/hook"], cwd=to, check=True, text=True,
+                   input='{"hook_event_name": "Stop", "last_assistant_message": "hi"}')
+    monkeypatch.setenv("HERDR_META_HOME", str(to))
+    assert config.read_json(config.state_file("reply"))["text"] == "hi"
+
+
+def test_two_starts_at_once_make_one_meta(herdr):  # R-SET-3
+    run = [subprocess.Popen([sys.executable, "-m", "herdr_meta.start"]) for _ in range(3)]
+    assert [p.wait(30) for p in run] == [0, 0, 0]
+    assert sum(c[:2] == ["workspace", "create"] for c in herdr.calls()) == 1
+
+
+@pytest.mark.parametrize("answer, keys", [("y", 2), ("n", 0)])
+def test_the_whole_setup(herdr, monkeypatch, capsys, answer, keys):  # R-SET-4, R-SET-5
+    class Ears:
+        error, device = None, "cpu"
+
+        def __init__(self, *a, download):
+            assert download
+
+        def load(self):
+            pass
+    config.config_file().parent.mkdir()
+    config.config_file().write_text('recorder = "yes"\n')
+    own = herdr.folder / "own.toml"
+    own.write_text("")
+    monkeypatch.setenv("HERDR_CONFIG_PATH", str(own))
+    monkeypatch.setattr(setup, "engine", Ears)
+    monkeypatch.setattr(setup.quick, "download", lambda: None)
+    monkeypatch.setattr("builtins.input", lambda _: answer)
+    assert not setup.main()
+    out = capsys.readouterr().out
+    assert "✗" not in out and "Ready" in out and "no notifications" in out
+    assert len(tomllib.loads(own.read_text()).get("keys", {}).get("command", [])) == keys
+
+
+def test_adds_keys_and_keeps_a_copy(herdr):  # R-SET-4
+    path = setup.herdr_config()
+    path.parent.mkdir(parents=True)
+    path.write_text('[keys]\nprefix = "ctrl+b"\n')
+    backup = setup.add_keys(path, setup.missing_keys(path.read_text()))
+    keys = tomllib.loads(path.read_text())["keys"]
+    assert keys["prefix"] == "ctrl+b" and {k["key"] for k in keys["command"]} == {"f9", "shift+f9"}
+    assert backup.read_text() == '[keys]\nprefix = "ctrl+b"\n'
+    assert setup.missing_keys(path.read_text()) == ""
+
+
+def test_takes_the_old_settings_back_when_herdr_refuses(herdr):  # R-SET-4
+    herdr.state["config_check"] = 1
+    herdr.save()
+    path = setup.herdr_config()
+    path.parent.mkdir(parents=True)
+    path.write_text("old = 1\n")
+    with pytest.raises(RuntimeError):
+        setup.add_keys(path, "new = 1\n")
+    assert path.read_text() == "old = 1\n"
+
+
+def test_a_changed_model_is_not_used(herdr, monkeypatch, tmp_path):  # R-PRIV-3
+    (tmp_path / "bad").write_bytes(b"something else")
+    monkeypatch.setattr(quick, "URL", (tmp_path / "bad").as_uri())
+    with pytest.raises(RuntimeError, match="not the expected file"):
+        quick.download()
+    assert not quick.folder().exists() and not list(quick.folder().parent.iterdir())
+
+
+def test_does_not_take_a_key_that_is_used():  # R-SET-4
+    with pytest.raises(ValueError, match="lazygit"):
+        setup.missing_keys('[[keys.command]]\nkey = "f9"\ntype = "popup"\ncommand = "lazygit"\n')
+
+
+def test_a_wrong_setting_is_named(herdr):  # R-SET-5
+    config.config_file().parent.mkdir()
+    config.config_file().write_text("speach_model = 'small'\n")
+    with pytest.raises(ValueError, match="speach_model"):
+        config.settings()
+
+
+def test_manifest_fits_the_files():  # R-SET-1
+    m = tomllib.loads((ROOT / "herdr-plugin.toml").read_text())
+    assert m["version"] == tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]
+    assert {a["id"] for a in m["actions"]} == {p["id"] for p in m["panes"]} == {"talk", "open", "setup"}
+    for part in m["actions"] + m["panes"] + m["build"] + m["startup"]:
+        assert (ROOT / part["command"][1]).exists()

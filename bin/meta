@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Called by the meta session, from its own folder. -P: never load Python files from that folder, because meta writes there.
+root=$(dirname "$(dirname "$(realpath "$0")")")
+folder=${CLAUDE_PROJECT_DIR:-$PWD}; if [ -e "$folder/.herdr-meta" ]; then export HERDR_META_HOME=$folder; fi
+PYTHONPATH=$root exec "$root/.venv/bin/python" -P -m herdr_meta.sessions "$@"

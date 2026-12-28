@@ -1,0 +1,1 @@
+# Names and special words that the speech recognition should know, one in each line, written as you want them.
