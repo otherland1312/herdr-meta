@@ -63,13 +63,13 @@
 
 <rect class="box" x="210" y="110" width="170" height="70" rx="12"/>
 <text class="b" x="226" y="139">Window</text>
-<text class="s" x="226" y="158">Whisper, on your computer</text>
+<text class="s" x="226" y="158">speech becomes text</text>
 <line class="a" x1="380" y1="145" x2="438" y2="145" marker-end="url(#ah)"/>
 <text class="s" x="409" y="135" text-anchor="middle">text</text>
 
 <rect class="agent" x="440" y="110" width="170" height="70" rx="12"/>
 <text class="b c-agent" x="456" y="139">meta</text>
-<text class="s" x="456" y="158">a Claude Code session</text>
+<text class="s" x="456" y="158">a permanent session</text>
 <line class="a-agent" x1="610" y1="145" x2="668" y2="145" marker-end="url(#ah-agent)"/>
 
 <polygon class="gate" points="740,95 810,145 740,195 670,145"/>

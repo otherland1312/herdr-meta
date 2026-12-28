@@ -271,7 +271,7 @@ class Recording:
     def close(self):
         try:
             os.killpg(self.process.pid, signal.SIGTERM)
-        except ProcessLookupError:
+        except (ProcessLookupError, PermissionError):      # it has ended already. A Mac says the second one
             pass
         self.thread.join(1)
         self.process.wait()
