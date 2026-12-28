@@ -19,7 +19,7 @@ SESSION = "meta-smoke"
 
 
 def main():
-    with tempfile.TemporaryDirectory(prefix="hm-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="hm-", ignore_cleanup_errors=True) as tmp:
         env = {k: v for k, v in os.environ.items() if not k.startswith(("HERDR_", "CLAUDE", "XDG_"))} | {
             "HOME": tmp, "XDG_CONFIG_HOME": f"{tmp}/.config", "TERM": "xterm-256color", "SHELL": "/bin/sh"}
         conf = Path(tmp, ".config/herdr")

@@ -1,0 +1,23 @@
+name: Mac
+# Apart from the other tests, because GitHub sometimes has no free Mac for a long time. A release waits for both.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  tests:
+    name: Tests on a Mac
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv sync --frozen --python 3.13
+      - run: .venv/bin/python -m pytest -q

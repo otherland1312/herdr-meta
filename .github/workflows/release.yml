@@ -7,8 +7,10 @@ permissions:
 jobs:
   tests:
     uses: ./.github/workflows/tests.yml
+  mac:
+    uses: ./.github/workflows/mac.yml
   release:
-    needs: tests
+    needs: [tests, mac]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

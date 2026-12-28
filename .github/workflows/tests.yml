@@ -19,15 +19,12 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.2
       - run: tests/check.sh
   tests:
-    name: Tests, Python ${{ matrix.python }}, ${{ matrix.os }}
-    runs-on: ${{ matrix.os }}
+    name: Tests, Python ${{ matrix.python }}
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
       matrix:
-        os: [ubuntu-latest]
         python: ["3.11", "3.14"]
-        include:
-          - {os: macos-latest, python: "3.13"}
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: astral-sh/setup-uv@v10.4.2
@@ -57,11 +54,13 @@ jobs:
   speech:
     name: Real speech, live
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20      # the package servers are sometimes slow
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: astral-sh/setup-uv@v10.4.2
-      - run: sudo apt-get update -q && sudo apt-get install -yq espeak-ng ffmpeg
+      - run: |
+          fast="-o Acquire::Retries=5 -o Acquire::http::Timeout=15"
+          sudo apt-get $fast update -q && sudo apt-get $fast install -yq --no-install-recommends espeak-ng ffmpeg
       - uses: actions/cache@v6.1.0
         with:
           path: |
