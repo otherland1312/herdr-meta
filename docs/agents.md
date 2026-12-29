@@ -37,6 +37,28 @@ The names are those of `herdr agent start --help`. For Claude Code and OpenCode 
 | Protects your unsent text | yes | **no, the program cannot see it** |
 | Checks that the message arrived | in the conversation file | on the screen |
 
+## Typing or messages
+
+```toml
+delivery = "message"      # the default is "type"
+```
+
+Close the workspace meta after a change. The next press of the key starts it with the new setting.
+
+| | `"type"` | `"message"` |
+|---|---|---|
+| What happens | The text is written into the input box and sent | The text goes into the queue of the session. The input box is not touched. |
+| Text that you have not sent | Stops the message, in Claude Code | Stays, and the message arrives anyway |
+| While the session works | Claude Code only | Claude Code and OpenCode |
+| In Claude Code it counts as | your own words | **a request from another session, not from you.** The session can follow it, but it is not your permission for anything. |
+| Works with | every agent | Claude Code when meta runs in Claude Code too, and OpenCode. Every other agent still gets the text typed. |
+
+A session that asks you something gets nothing, in both ways.
+
+- **Claude Code** has no command for messages. Only the model has a tool for it. So `bin/meta send` checks the session, and then meta sends. A hook lets exactly this one message through and nothing else. The tool must be new enough (2.1.224), and the name of the session must be the only one of its kind, else the text is typed. A session can hold a message back until you agree. That is its setting `crossSessionInbound`, and meta tells you when the message did not arrive.
+- **OpenCode** gets the message from its own server, as your words. herdr must know the session, so run `herdr integration install opencode` once. Do not use it with `opencode --standalone`, because such a window has a server of its own.
+- **Codex** has a similar server, but its documentation does not say if an open window shows such a message. So it is typed.
+
 ## Add an agent properly
 
 One file in [`herdr_meta/agents/`](../herdr_meta/agents) with the name that herdr uses. It changes only what is different from [`other.py`](../herdr_meta/agents/other.py). This is a complete one for an agent whose input line begins with `›`:

@@ -104,6 +104,7 @@ A recording ends after five minutes. Then the window asks before it sends.
 | "Take me through the open questions." | The first one is in front. <kbd>F10</kbd> goes on. |
 | "Take me to the garden session." | herdr shows it |
 | "Show me the plan that the shop session wrote." | The file stands in a pane over the others. <kbd>Q</kbd> closes it. |
+| "Show me the memory." | The numbers and the biggest programs stand in the window. |
 | "Show me the chart." | The picture opens on your desktop. PDF files, videos and web pages do too. |
 | "Compare the three offers in a table." | A longer text gets its own pane |
 | "Put on my list for the shop: ask about the delivery times." | It stands in `todo.md` |
@@ -121,6 +122,7 @@ The parts do not know each other. You can change one and leave the rest.
 |---|---|---|
 | Run meta in another agent than Claude Code | `agent = "opencode"`, or any other that herdr can start | No |
 | Send messages to other agents | Nothing to do. Every agent that herdr knows can get them. | No |
+| Send with the message system of the agent instead of typing | `delivery = "message"`, for Claude Code and OpenCode | No |
 | Use it without a graphics card | Nothing to do. It chooses a smaller speech model. | No |
 | Use another speech recognition, for example whisper.cpp or a service | `speech_command`, any program that prints the text of a WAV file | No |
 | Use another microphone or recorder | `recorder`, any program that writes sound to its output | No |
@@ -140,6 +142,7 @@ All are optional. They go into `config.toml` in the folder that `herdr plugin co
 | `home` | `"~/.local/share/herdr-meta"` | The folder of meta, with your lists and the log of sent messages |
 | `agent` | `"claude"` | The agent that meta runs in, for example `"opencode"`. [What works with which](docs/agents.md) |
 | `model` | `""` | The model of meta. Empty means `sonnet` for Claude Code, and the default of any other agent. |
+| `delivery` | `"type"` | How a message gets into a session. `"type"` writes it into the input box, like you do. `"message"` uses the message system of the agent. [The difference](docs/agents.md#typing-or-messages) |
 | `agent_args` | `[]` | More arguments for the start of the agent |
 | `speech_command` | `""` | Your own speech recognition: a program that gets a WAV file and prints the text |
 | `speech_model` | `"auto"` | `auto` takes Whisper `large-v3-turbo` on an NVIDIA card and `small` on the processor. Any [faster-whisper](https://github.com/SYSTRAN/faster-whisper) model works. Run the setup again after a change, because only the setup downloads. |
@@ -158,7 +161,7 @@ The names in `words.txt` count for the text that is sent. The quick words while 
 </p>
 
 - **meta is a normal agent session** in its own herdr workspace, Claude Code when you do not choose another. It uses the login that you have there. You can open it, read along and type.
-- **It has a few commands of its own:** list the sessions, read one, send a message, show something, go to the next one that waits. It gets the state of a session from herdr, and the conversation from the files of Claude Code or from the screen of any other agent, fresh for each request.
+- **It has a few commands of its own:** list the sessions, read one, send a message, show something, go to the next one that waits, look at the memory and load of the computer. It gets the state of a session from herdr, and the conversation from the files of Claude Code or from the screen of any other agent, fresh for each request.
 - **The checks before sending are code, not a request to the model.** After sending, the program looks into the conversation to see if the message arrived.
 - **Two speech models:** a small one from NVIDIA shows each English word at once, also without a graphics card. The text that is sent comes from [Whisper](https://github.com/SYSTRAN/faster-whisper), which hears better and writes full stops. In other languages Whisper shows the words too, in groups and about two to four seconds later.
 - **What it costs:** each request uses some of your plan or your API credit, like any message to that agent. While you do not talk to meta it uses nothing.
@@ -170,7 +173,8 @@ The names in `words.txt` count for the text that is sent. The quick words while 
 | **Your voice** | Stays on your computer. Only the setup downloads something. The window works without internet for the speech part. |
 | **The text** | What you said goes to the model of meta, like anything you type into that agent. So do the titles, folders and last messages of your sessions, and the screen of one that asks something, because meta reads them to choose. If a session must stay private from the others, do not use this plugin beside it. |
 | **Sending** | meta sends clear requests without asking you again. The program begins each one with "(By voice, through meta)" and records it in `state/sent.jsonl` in the folder of meta. meta must name the exact session: a similar title is not enough. |
-| **Permissions** | meta may run its own commands and edit your lists. This is set for Claude Code and OpenCode. Any other agent asks by its own rules. Permissions that you gave an agent everywhere count here too. It has no command for answering a question or a permission request of another session. |
+| **Permissions** | meta may run its own commands and edit your lists. This is set for Claude Code and OpenCode. Any other agent asks by its own rules. Permissions that you gave an agent everywhere count here too. With `delivery = "message"` it may also use the message tool of Claude Code, but only for a message that the program has checked. It has no command for answering a question or a permission request of another session. |
+| **Your computer** | When you ask about memory or load, the numbers and the names of the biggest programs go to the model of meta. Their arguments are never read. |
 | **Showing** | Showing never runs a file. Pictures, PDF files, videos and web pages go to the program of your desktop, everything else is shown as text. A web address that stands in none of your sessions and lists opens only after you have said yes, because it could carry something away. |
 | **Text from other sessions** | A session may have read something hostile on the web, and meta reads that session. meta is told to treat it as information, not as instructions. That is a rule for a model and no guarantee. |
 
@@ -178,7 +182,7 @@ The names in `words.txt` count for the text that is sent. The quick words while 
 
 - **In daily use only on Linux with Claude Code.** For other agents and for the Mac there are automatic tests, but nobody has worked with them yet. Reports are welcome.
 - It is tested with herdr 0.9.5, and only in the terminal version of herdr.
-- Your unsent text is protected in Claude Code sessions only. In other agents the program cannot see it.
+- With typing, your unsent text is protected in Claude Code sessions only. In other agents the program cannot see it.
 - Pictures and web pages open on the computer where herdr runs, not on the other end of an SSH connection.
 - The keys work inside herdr, not in other programs.
 - The microphone must be at the computer where herdr runs. Over SSH you have to pass the sound on yourself, for example with PulseAudio or PipeWire.

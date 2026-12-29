@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.0, 29 December 2026
+
+- New: ask for the memory, the processor, the disks or the graphics card, and the answer with the biggest programs appears in the window.
+- New: `delivery = "message"` sends with the message system of Claude Code and OpenCode instead of typing. Text that you have not sent stays in its place. Typing is still the default.
+
 ## 0.2.0, 28 December 2026
 
 - New: F10 goes through the sessions that wait for you, one after another. You can also say it. Run the setup once to add the key.

@@ -334,6 +334,23 @@ RELATIONS:
 - TYPE: Parent
   VALUE: R-SHOW-2
 
+[TEST_CASE]
+UID: TC-SHOW-3
+TITLE: The memory in the window
+KIND: Automated
+GIVEN: >>>
+A program keeps the processor busy. A password stands in its arguments.
+<<<
+STEPS: >>>
+1. Ask meta for the state of the computer.
+<<<
+EXPECTED: >>>
+Memory, swap, processor and disks are given with numbers. The busy program is found by its name. The password appears nowhere.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-SHOW-3
+
 [[/SECTION]]
 
 [[SECTION]]
@@ -425,6 +442,25 @@ The log has a new line with time, session, text and whether it arrived.
 RELATIONS:
 - TYPE: Parent
   VALUE: R-SEND-5
+
+[TEST_CASE]
+UID: TC-SEND-6
+TITLE: A message instead of typing
+KIND: Automated
+GIVEN: >>>
+The setting delivery is "message". A Claude Code session, an OpenCode session and a Codex session run. Unsent text stands in the first one.
+<<<
+STEPS: >>>
+1. Send a message to each.
+2. Let meta try to send another text than the one that was checked, and the same one twice.
+3. Let the Claude Code session hold a message back.
+<<<
+EXPECTED: >>>
+The first two get it through their message system, and the unsent text stays. In Codex it is typed. The other text and the second time are refused. The held message is reported as not confirmed.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-SEND-6
 
 [[/SECTION]]
 

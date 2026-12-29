@@ -1,13 +1,14 @@
 """Claude Code. Its conversations are in files, its input box is known, and a hook reports the answers of meta."""
-# Requirements: R-MOD-1, R-SES-1, R-SES-2, R-SEND-1, R-SEND-3, R-PRIV-2
+# Requirements: R-MOD-1, R-SES-1, R-SES-2, R-SEND-1, R-SEND-3, R-SEND-6, R-PRIV-2
 import json
 import os
 import re
 import subprocess
 import time
+from collections import Counter
 from pathlib import Path
 
-from ..config import ROOT, herdr
+from ..config import PREFIX, ROOT, herdr, settings
 from .other import Other
 
 
@@ -41,7 +42,10 @@ class Agent(Other):
     def names(self):
         try:
             r = subprocess.run(["claude", "agents", "--json"], capture_output=True, text=True, timeout=15)
-            return {c["sessionId"]: c for c in json.loads(r.stdout)}
+            found = json.loads(r.stdout)
+            count = Counter(c.get("name") for c in found)
+            # the message system knows a session by its name, so the name must be the only one
+            return {c["sessionId"]: c | {"address": count[c.get("name")] == 1 and c.get("name")} for c in found}
         except (OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired):
             return {}
 
@@ -57,6 +61,9 @@ class Agent(Other):
         if not path:
             return out
         for e in tail(path):
+            if by_meta := self.from_meta(e):
+                out.append(("user", by_meta))
+                continue
             if e.get("type") not in ("user", "assistant") or e.get("isMeta") or e.get("isSidechain"):
                 continue
             if e["type"] == "user" and (e.get("origin") or {}).get("kind", "human") != "human":
@@ -68,6 +75,14 @@ class Agent(Other):
             if text and not text.startswith(("<", "This session is being continued")):
                 out.append((e["type"], text))
         return out
+
+    def from_meta(self, e):
+        """The text of a message that came from meta through the message system."""
+        text = (e.get("message") or {}).get("content")
+        if e.get("type") != "user" or (e.get("origin") or {}).get("kind") != "peer" or not isinstance(text, str):
+            return None
+        found = re.search(r"<cross-session-message[^>]*>\n(.*)\n</cross-session-message>", text, re.S)
+        return found and found[1].startswith(PREFIX) and found[1]
 
     def draft(self, pane):
         """Text that stands in the input box and is not sent. Dim text is only a suggestion. None: there is no input box."""
@@ -92,14 +107,19 @@ class Agent(Other):
         path = self.file(a)
         return path.stat().st_size if path else 0
 
-    def arrived(self, a, text, before):
+    def messages_by(self, a):
+        return "meta" if a.get("address") and settings()["agent"] == "claude" else None
+
+    def arrived(self, a, text, before, message=False):
+        """A message that the session holds back stands in the file too, but not as a <cross-session-message>."""
         start = json.dumps(text.splitlines()[0][:60], ensure_ascii=False)[1:-1]
         for _ in range(20):
             time.sleep(0.4)
             if path := self.file(a):
                 with open(path, "rb") as f:
                     f.seek(before)
-                    if start in f.read().decode("utf-8", "replace"):
+                    new = f.read().decode("utf-8", "replace").splitlines()
+                    if any(start in line and (not message or "<cross-session-message" in line) for line in new):
                         return True
         return False
 
@@ -107,6 +127,10 @@ class Agent(Other):
         self.write_rules(folder)
         rights = json.loads((ROOT / "home" / "claude.json").read_text())
         rights["model"] = model
+        if settings()["delivery"] == "message":      # the hook lets only a checked message through
+            rights["permissions"]["deny"].remove("SendMessage")
+            hook = rights["hooks"]["Stop"][0]["hooks"]
+            rights["hooks"] |= {when: [{"matcher": "SendMessage", "hooks": hook}] for when in ("PreToolUse", "PostToolUse")}
         (folder / ".claude").mkdir(exist_ok=True)
         (folder / ".claude" / "settings.json").write_text(json.dumps(rights, indent=2) + "\n")
 

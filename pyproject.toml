@@ -1,6 +1,6 @@
 [project]
 name = "herdr-meta"
-version = "0.2.0"
+version = "0.3.0"
 description = "One session above all your herdr agent sessions, for your voice"
 readme = "README.md"
 license = "MIT"

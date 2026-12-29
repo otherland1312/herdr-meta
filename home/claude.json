@@ -8,6 +8,7 @@
       "Bash(bin/meta send:*)",
       "Bash(bin/meta show:*)",
       "Bash(bin/meta next:*)",
+      "Bash(bin/meta computer:*)",
       "Edit(/todo.md)",
       "Edit(/notes.md)",
       "Edit(/projects.md)",

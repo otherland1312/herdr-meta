@@ -1,6 +1,7 @@
-"""OpenCode. Like any other agent, with permissions for the commands of meta."""
-# Requirements: R-MOD-1, R-PRIV-2
+"""OpenCode. Like any other agent, with permissions for the commands of meta, and with messages through its own server."""
+# Requirements: R-MOD-1, R-PRIV-2, R-SEND-6
 import json
+import subprocess
 
 from ..config import ROOT
 from .other import Other
@@ -8,6 +9,20 @@ from .other import Other
 
 class Agent(Other):
     own_files = ("opencode.json",)
+
+    def messages_by(self, a):
+        return "program" if a["sid"] else None      # herdr knows the session when its OpenCode integration is installed
+
+    def message(self, a, text):
+        """Puts the text into the queue of the session. Returns what went wrong, or None."""
+        try:
+            r = subprocess.run(["opencode", "api", "session.prompt", "--param", f"sessionID={a['sid']}", "--data",
+                                json.dumps({"text": text})], capture_output=True, text=True, timeout=20)
+        except subprocess.TimeoutExpired:
+            return "OpenCode did not answer in time. The message may have arrived. Do not send again; tell the user to look."
+        except OSError as e:
+            return f"the program opencode does not start: {e}"
+        return f"OpenCode did not take the message: {(r.stdout or r.stderr).strip()[:200]}" if r.returncode else None
 
     def prepare(self, folder, model):
         super().prepare(folder, model)

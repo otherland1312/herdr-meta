@@ -1,5 +1,5 @@
 """Any agent that herdr can start. All that is known about it comes from herdr: its state and its screen."""
-# Requirements: R-MOD-1, R-MOD-2, R-SEND-1
+# Requirements: R-MOD-1, R-MOD-2, R-SEND-1, R-SEND-6
 import shutil
 import time
 
@@ -56,6 +56,11 @@ class Other:
             if "".join(now.split()).count(start) > "".join(before.split()).count(start):
                 return True
         return False
+
+    def messages_by(self, a):
+        """Who can send to this session with the message system of the agent: "program" (then there is a message()),
+        "meta" (only the model has a tool for it) or None. Without one the text is typed."""
+        return None
 
     # As the session meta
 

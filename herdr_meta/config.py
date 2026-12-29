@@ -1,5 +1,5 @@
 """Settings, folders and the call to herdr."""
-# Requirements: R-SET-2, R-SET-5, R-MOD-3
+# Requirements: R-SET-2, R-SET-5, R-MOD-3, R-SEND-6
 import hashlib
 import json
 import os
@@ -10,10 +10,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 NAME = "meta"
+PREFIX = "(By voice, through meta) "
 DEFAULTS = {
     "home": "~/.local/share/herdr-meta",  # the folder of the meta session: its lists and its log
     "agent": "claude",                    # the program that meta runs in: any kind that herdr can start
     "model": "",                          # the model of meta. Empty: sonnet for Claude Code, else what the agent has as default
+    "delivery": "type",                   # type: write into the input box. message: use the message system of the agent, if it has one
     "agent_args": [],                     # more arguments for the start of the agent
     "speech_model": "auto",               # auto: large-v3-turbo on a graphics card, small on the processor
     "speech_command": "",                 # your own speech recognition: a command that gets a WAV file and prints the text
@@ -35,6 +37,8 @@ def settings():
         own = tomllib.loads(path.read_text())
         if unknown := set(own) - set(DEFAULTS):
             raise ValueError(f"{path}: unknown setting {', '.join(sorted(unknown))}")
+    if own.get("delivery", "type") not in ("type", "message"):
+        raise ValueError(f'{path}: delivery is "type" or "message"')
     return DEFAULTS | own
 
 

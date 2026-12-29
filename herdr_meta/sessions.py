@@ -6,11 +6,13 @@ meta send TARGET TEXT      put TEXT into a session (refused if it is asking some
 meta show WHAT             put it on the screen: a session, tab, workspace, file or web address
 meta show FILE --in TARGET a file, from the folder of that session
 meta show TITLE --text T   a longer text or table
+meta computer              memory, processor, disks, graphics card, and the programs that use the most
 meta next                  go to the next session that waits for the user
 meta answer TEXT           the answer for the user, for agents without a hook
 TARGET is a pane id (w3:p4) or the title. To peek and show, a unique part of the title is enough.
 """
-# Requirements: R-SES-1, R-SES-2, R-SES-3, R-SES-4, R-SEND-1, R-SEND-2, R-SEND-3, R-SEND-4, R-SEND-5, R-TALK-5, R-MOD-2
+# Requirements: R-SES-1, R-SES-2, R-SES-3, R-SES-4, R-SEND-1, R-SEND-2, R-SEND-3, R-SEND-4, R-SEND-5, R-SEND-6
+# Requirements: R-SHOW-3, R-TALK-5, R-MOD-2
 import argparse
 import json
 import os
@@ -18,12 +20,11 @@ import sys
 import time
 from pathlib import Path
 
-from . import show
+from . import computer, show
 from .agents import of
-from .config import NAME, herdr, home, read_json, result, say, state_file, write_json
+from .config import NAME, PREFIX, herdr, home, read_json, result, say, settings, state_file, write_json
 
 STATES = "blocked = asks the user something; done = finished, not looked at yet; idle = seen; working = busy"
-PREFIX = "(By voice, through meta) "
 RANK = {"blocked": 0, "done": 1, "unknown": 2, "idle": 3, "working": 4}
 ROUND = 1800      # seconds. After such a break a new round begins
 
@@ -55,6 +56,7 @@ def agents(names=True):
         more = more_of.get(kind, {}).get(a["sid"], {})
         a["title"] = more.get("name") or a.get("terminal_title_stripped") or a.get("name") or kind
         a["own_status"], a["waiting_for"] = more.get("status"), more.get("waitingFor")
+        a["address"] = more.get("address")
         active = a["about"].active(a)
         a["age"] = active and time.time() - active
         rows.append(a)
@@ -112,6 +114,14 @@ def cmd_peek(a):
         print("\n--- its screen now\n" + t["about"].screen(t["pane_id"])[-3000:])
 
 
+def record(t, text, seen, how):
+    log = home() / "state" / "sent.jsonl"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    with open(log, "a") as f:
+        f.write(json.dumps({"time": time.strftime("%F %T"), "pane": t["pane_id"], "title": t["title"],
+                            "text": text, "confirmed": seen, "how": how}, ensure_ascii=False) + "\n")
+
+
 def cmd_send(a):
     text = a.text.strip()
     if not text:
@@ -124,29 +134,40 @@ def cmd_send(a):
     pane, about, who = t["pane_id"], t["about"], f"{t['pane_id']} {t['title']}"
     if t["agent_status"] in ("blocked", "unknown") or t["waiting_for"]:
         die(f"{who} is showing a question or its state is unclear. The user must look at it.")
-    if t["agent_status"] == "working" and not about.takes_when_busy:
+    by = about.messages_by(t) if settings()["delivery"] == "message" else None
+    if t["agent_status"] == "working" and not (by or about.takes_when_busy):
         die(f"{who} is working. A message can only be sent when it is finished.")
-    try:
-        d = about.draft(pane)
-    except RuntimeError as e:
-        die(str(e))
-    if d is None:
-        die(f"no input box visible in {who}; it may be showing a dialog.")
-    if d:
-        die(f"the user has unsent text in {who}: '{short(d, 80)}'")
+    if not by:      # a message does not touch the input box
+        try:
+            d = about.draft(pane)
+        except RuntimeError as e:
+            die(str(e))
+        if d is None:
+            die(f"no input box visible in {who}; it may be showing a dialog.")
+        if d:
+            die(f"the user has unsent text in {who}: '{short(d, 80)}'")
     before = about.mark(t)
     now = result("agent", "get", pane)      # the last look, directly before sending
     if not now or now["agent"]["agent_status"] in ("blocked", "unknown"):
         die(f"{who} has just begun to ask something.")
-    code, out = herdr("agent", "prompt", pane, text)
-    if code:
-        die(out)
-    seen = about.arrived(t, text, before)
-    log = home() / "state" / "sent.jsonl"
-    log.parent.mkdir(parents=True, exist_ok=True)
-    with open(log, "a") as f:
-        f.write(json.dumps({"time": time.strftime("%F %T"), "pane": pane, "title": t["title"],
-                            "text": text, "confirmed": seen}, ensure_ascii=False) + "\n")
+    if by == "meta":      # only the model has the tool. The hook compares its message with this one, and does the rest
+        file = state_file("checked")
+        file.parent.mkdir(parents=True, exist_ok=True)
+        write_json(file, {"time": time.time(), "to": t["address"], "text": text, "before": before,
+                          "session": {k: t[k] for k in ("pane_id", "title", "sid")}})
+        print(f"CHECKED, NOT SENT YET. Now call the tool SendMessage once, with exactly this:\n"
+              f"to: {t['address']}\nmessage: {text}")
+        return
+    if by == "program":
+        if problem := about.message(t, text):
+            die(problem)
+        seen = True
+    else:
+        code, out = herdr("agent", "prompt", pane, text)
+        if code:
+            die(out)
+        seen = about.arrived(t, text, before)
+    record(t, text, seen, "message" if by else "type")
     state = "it is busy and will read it next" if t["agent_status"] == "working" else "it is starting on it"
     print(f"SENT to {who}: {state}" if seen else
           f"SENT to {who}, but arrival is not confirmed. Do not send again; tell the user to check.")
@@ -168,6 +189,11 @@ def cmd_show(a):
         print(show.show(a.target, rows, start.get("foreground_cwd") or start.get("cwd")))
     except show.Unclear as e:
         die(str(e))
+
+
+def cmd_computer(_):
+    doing("Looking at your computer")
+    print(computer.state())
 
 
 def go_on():
@@ -228,6 +254,7 @@ def main(argv=None):
     q.add_argument("--in", dest="folder", metavar="SESSION")
     q.add_argument("--text")
     q.set_defaults(f=cmd_show)
+    s.add_parser("computer").set_defaults(f=cmd_computer)
     q = s.add_parser("next")
     q.add_argument("--tell", action="store_true")
     q.set_defaults(f=cmd_next)

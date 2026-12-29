@@ -410,6 +410,20 @@ RELATIONS:
 - TYPE: Parent
   VALUE: N-6
 
+[REQUIREMENT]
+UID: R-SHOW-3
+STATUS: Implemented
+PRIORITY: Should
+RELEASE: 0.3
+TITLE: The state of the computer
+STATEMENT: >>>
+Meta shall say in the window how much memory, processor, disk and graphics memory is in use now, and which programs use the most. It shall read only the names of programs, not their arguments.
+<<<
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-8
+
 [[/SECTION]]
 
 [[SECTION]]
@@ -484,6 +498,20 @@ VERIFICATION: Test
 RELATIONS:
 - TYPE: Parent
   VALUE: N-6
+
+[REQUIREMENT]
+UID: R-SEND-6
+STATUS: Implemented
+PRIORITY: Should
+RELEASE: 0.3
+TITLE: Typing or messages
+STATEMENT: >>>
+The user shall choose in the settings if meta writes into the input box or uses the message system of the agent. The same checks shall count for both, except that a message may go into a session with unsent text. An agent without a message system shall get the text typed.
+<<<
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-7
 
 [[/SECTION]]
 

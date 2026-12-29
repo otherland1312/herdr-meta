@@ -82,7 +82,7 @@ def test_after_a_restart_of_herdr_the_session_works_again(herdr):  # R-SET-3
 
 def test_meta_may_only_use_its_own_tools():  # R-SEND-2, R-PRIV-2
     p = json.loads((ROOT / "home" / "claude.json").read_text())["permissions"]
-    mine = r"Bash\(bin/meta (sessions|peek|send|show|next):\*\)|Edit\(/(todo\.md|notes\.md|projects\.md|words\.txt)\)"
+    mine = r"Bash\(bin/meta (sessions|peek|send|show|next|computer):\*\)|Edit\(/(todo\.md|notes\.md|projects\.md|words\.txt)\)"
     assert all(re.fullmatch(mine, a) for a in p["allow"])
     assert "Bash(herdr:*)" in p["deny"]
     assert p["defaultMode"] == "default"      # acceptEdits would let it write programs
