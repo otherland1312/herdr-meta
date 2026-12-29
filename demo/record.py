@@ -1,5 +1,6 @@
 """Makes docs/img/demo.gif. herdr, the window and the speech recognition are real. The sessions, their texts and the answers of
-meta are invented. The voice comes from espeak-ng, or from a folder with 0.wav and 1.wav.
+meta are invented. The voice comes from espeak-ng, or from a folder with 0.wav and 1.wav. While meta works, the recording runs faster:
+the real times are printed, and the text below the picture says that they are shortened.
 Usage: .venv/bin/python demo/record.py OUT.cast [FOLDER], then: agg OUT.cast demo.gif"""
 import fcntl
 import json
@@ -25,6 +26,13 @@ PANES = {
     "meta": ("idle", "● Ready."),
 }
 SAY = ["We need a new feature in the shop. The articles should have a dark mode.", "Where am I needed?"]
+
+
+def faster(events, waits, seconds=1.5):
+    """Each wait lasts at most so many seconds."""
+    def at(t):
+        return t - sum(max(0, b - a - seconds) * min(1, max(0, t - a) / (b - a)) for a, b in waits)
+    return [[round(at(t), 3), kind, data] for t, kind, data in events]
 
 
 def main(out, voice=None):
@@ -58,7 +66,7 @@ def main(out, voice=None):
             os.chdir(tmp)
             os.execvpe("herdr", ["herdr", "--session", SESSION], env)
         fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", ROWS, COLS, 0, 0))
-        events, t0, recording, seen = [], [0.0], [False], [""]
+        events, waits, t0, recording, seen = [], [], [0.0], [False], [""]
 
         def play(seconds=0.0, until=None):
             end = time.time() + (seconds if until is None else 40)
@@ -69,6 +77,12 @@ def main(out, voice=None):
                     if recording[0]:
                         events.append([round(time.time() - t0[0], 3), "o", data])
             assert until is None or until in seen[0], f"{until} did not come: {seen[0][-800:]}"
+
+        def wait(until):
+            start = time.time() - t0[0]
+            press(b"\r")
+            play(until=until)
+            waits.append((start, time.time() - t0[0]))
 
         def press(k):
             seen[0] = ""
@@ -92,30 +106,29 @@ def main(out, voice=None):
             fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", ROWS, COLS - 1, 0, 0))      # draws everything anew
             play(0.2)
             fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", ROWS, COLS, 0, 0))
-            play(1.5)
+            play(0.6)
             Path(tmp, "now").write_text(f"{tmp}/0.wav")
             press(b"\x1b[20~")
-            play(8.2)
-            press(b"\r")
-            play(until="starting on it")
-            play(3)
+            play(5.4)
+            wait("starting on it")
+            play(2.5)
             Path(tmp, "now").write_text(f"{tmp}/1.wav")
             press(b"\x1b[20~")
-            play(4)
-            press(b"\r")
-            play(until="old photos")
-            play(5)
+            play(2.5)
+            wait("old photos")
+            play(3)
             for _ in range(2):      # through the two that wait
                 press(b"\x1b[21~")
-                play(4)
+                play(2)
         finally:
             herdr("session", "stop", SESSION)
             os.close(fd)
             os.waitpid(pid, 0)
         with open(out, "w") as f:
             print(json.dumps({"version": 2, "width": COLS, "height": ROWS}), file=f)
-            for e in events:
+            for e in faster(events, waits):
                 print(json.dumps(e), file=f)
+    print("real waits:", *(f"{b - a:.1f} s" for a, b in waits))
 
 
 if __name__ == "__main__":

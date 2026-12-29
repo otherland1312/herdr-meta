@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>herdr-meta: know which agent needs you</title>
+<meta name="description" content="A plugin for herdr. Know which agent needs you, jump there with one key, and talk to all of them from one place.">
+<meta property="og:title" content="herdr-meta: know which agent needs you">
+<meta property="og:description" content="A plugin for herdr. Jump to the next waiting agent with one key, and talk to all of them from one place.">
+<meta property="og:image" content="https://otherland1312.github.io/herdr-meta/img/social-preview.png">
+<meta property="og:url" content="https://otherland1312.github.io/herdr-meta/">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#20242d);--ink:light-dark(#20242d,#e9edf4);--soft:light-dark(#596273,#aab4c5);--line:light-dark(#d9dee7,#3d4555);--key:light-dark(#b23a48,#f29aa4);--code:light-dark(#eef1f6,#2a303b)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI","Noto Sans",sans-serif}
+.band{padding:clamp(36px,5vw,72px) max(5vw,16px)}
+.in{max-width:1080px;margin:auto}
+.hero{background:#2e3440;color:#eceff4;--soft:#c3cbd9}
+.hero a{color:#eceff4}
+nav{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:baseline;margin-bottom:clamp(28px,4vw,52px)}
+nav b{margin-right:auto;font-size:19px}
+nav a{padding:8px 0}
+h1{font-size:clamp(34px,5.2vw,54px);line-height:1.06;letter-spacing:-.02em;margin:0 0 16px;max-width:17ch;text-wrap:balance}
+h2{font-size:clamp(25px,3vw,34px);line-height:1.15;letter-spacing:-.01em;margin:0 0 22px;text-wrap:balance}
+h3{font-size:19px;margin:0 0 6px}
+p{margin:0 0 14px;max-width:66ch}
+.lead{font-size:20px;color:var(--soft)}
+.go{display:inline-block;margin:10px 22px 34px 0;padding:12px 22px;border-radius:8px;background:#88c0d0;color:#16202a!important;font-weight:650;text-decoration:none}
+img{display:block;max-width:100%;height:auto}
+.hero img{width:100%;border-radius:10px;border:1px solid #4c566a}
+small{display:block;font-size:14px;color:var(--soft);margin-top:12px}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:30px}
+.three p{color:var(--soft)}
+kbd{font:600 .9em ui-monospace,Menlo,Consolas,monospace;padding:2px 8px;border:1px solid var(--line);border-bottom-width:3px;border-radius:6px;color:var(--key)}
+dl{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);margin:0;border-top:1px solid var(--line)}
+dt,dd{margin:0;padding:14px 18px 14px 0;border-bottom:1px solid var(--line)}
+dt{font-weight:600}dd{color:var(--soft)}
+pre{overflow-x:auto;background:var(--code);padding:18px 20px;border-radius:8px;font:15px/1.6 ui-monospace,Menlo,Consolas,monospace}
+.fig{overflow-x:auto}.fig img{min-width:640px;width:100%}
+a{color:inherit;text-underline-offset:3px}a:focus-visible{outline:3px solid #88c0d0;outline-offset:3px}
+ul{padding-left:1.2em;max-width:66ch}li{margin-bottom:8px}
+.alt{border-top:1px solid var(--line)}
+@media(max-width:600px){dl{display:block}dt{border:0;padding-bottom:0}dd{padding-top:4px}}
+</style>
+</head>
+<body>
+<header class="hero band"><div class="in">
+<nav><b>herdr-meta</b><a href="https://github.com/otherland1312/herdr-meta">GitHub</a><a href="https://github.com/otherland1312/herdr-meta/blob/main/docs/settings.md">Settings</a><a href="https://github.com/otherland1312/herdr-meta/blob/main/docs/help.md">Help</a><a href="requirements/">Requirements</a></nav>
+<h1>Know which agent needs you</h1>
+<p class="lead">Jump there with one key, and talk to all of your agents from one place. A free plugin for <a href="https://herdr.dev">herdr</a>, with speech recognition on your own computer.</p>
+<a class="go" href="#install">Install it</a>
+<picture><source srcset="img/needed.png" media="(prefers-reduced-motion:reduce)"><img src="img/demo.gif" width="1133" height="739" alt="A herdr window with five sessions. Spoken words appear in a small window, and the message arrives in the session shop. Then the question: Where am I needed? Two sessions wait, and the key F10 goes to one after the other."></picture>
+<small>Recorded in a real herdr with the real window and speech recognition. The sessions, their texts and the answers are invented, the voice comes from a file, and the waits are shortened. In daily use an answer takes several seconds.</small>
+</div></header>
+<main>
+<section class="band"><div class="in three">
+<div><h3><kbd>F9</kbd> Say it</h3><p>A permanent session called meta finds the right one of your sessions and puts your message in. When it is not sure, it asks you.</p></div>
+<div><h3><kbd>F10</kbd> Go to the next one</h3><p>Sessions that ask you something come first, then those that are finished. Press again until you have seen them all.</p></div>
+<div><h3>You keep the decisions</h3><p>It is built never to answer a session’s question for you. It takes you there, and you answer.</p></div>
+</div></section>
+<section class="band alt"><div class="in">
+<h2>What you can say</h2>
+<dl>
+<dt>“Where am I needed?”</dt><dd>A list of the sessions that wait, with what each one needs</dd>
+<dt>“The articles in the shop should have a dark mode.”</dt><dd>The message goes to the session of the shop, and you see where it went</dd>
+<dt>“What did the thesis session find out?”</dt><dd>meta reads that session and answers in the window</dd>
+<dt>“Show me the plan that the shop session wrote.”</dt><dd>The file stands in a pane over the others</dd>
+<dt>“Put on my list for the shop: ask about the delivery times.”</dt><dd>It stands in your to-do list</dd>
+</dl>
+</div></section>
+<section class="band alt" id="install"><div class="in">
+<h2>Install</h2>
+<p>You need Linux or a Mac, herdr 0.9 or newer, an agent such as Claude Code, <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>, and a program that records, for example <code>ffmpeg</code>. Run both lines inside herdr:</p>
+<pre>herdr plugin install otherland1312/herdr-meta
+herdr plugin action invoke herdr-meta.setup</pre>
+<p>Together they download about 1 GB, or 4.7 GB with an NVIDIA graphics card, because the speech recognition runs on your own computer. The setup checks your microphone and offers to add the keys.</p>
+</div></section>
+<section class="band alt"><div class="in">
+<h2>How it works</h2>
+<div class="fig"><img src="img/how-it-works.svg" width="980" height="330" alt="Your voice becomes text on your computer. The session meta finds the right session and a checked send puts the message in. When a session asks you something, nothing is sent and you are told why."></div>
+</div></section>
+<section class="band alt"><div class="in">
+<h2>Good to know</h2>
+<ul>
+<li>Your voice stays on your computer. The text of what you say, and parts of your sessions, go to the model that meta runs in.</li>
+<li>Clear requests are sent without asking you again. Each one is marked and recorded.</li>
+<li>In daily use only on Linux with Claude Code so far. For other agents and the Mac there are automatic tests, and reports are welcome.</li>
+</ul>
+<p><a href="https://github.com/otherland1312/herdr-meta#privacy-and-safety">Privacy and safety</a>, <a href="https://github.com/otherland1312/herdr-meta#limits">all limits</a>, <a href="https://github.com/otherland1312/herdr-meta/releases">releases</a></p>
+<small>MIT licence. Written with Claude Code. Not connected with herdr or Anthropic.</small>
+</div></section>
+</main>
+</body>
+</html>

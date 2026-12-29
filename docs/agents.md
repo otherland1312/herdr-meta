@@ -11,7 +11,7 @@ herdr-meta is made of parts that do not know each other. You can change one and 
 | The microphone | `arecord`, `parecord`, `rec` or `ffmpeg`, whichever is there | `recorder`, any program |
 | The keys | F9 and Shift+F9 | herdr's settings |
 
-The settings are explained in the [README](../README.md#settings).
+All settings are explained on [their own page](settings.md).
 
 ## Meta in another agent
 

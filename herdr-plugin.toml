@@ -2,7 +2,7 @@ id = "herdr-meta"
 name = "Meta"
 version = "0.3.0"
 min_herdr_version = "0.9.0"
-description = "Speak to all your agent sessions through one: it finds the right session, passes your words on, shows what you ask for, and leads you through those that wait"
+description = "Know which agent needs you, jump there with one key, and talk to all of them from one place"
 platforms = ["linux", "macos"]
 
 # Makes .venv with the speech recognition. Needs uv.

@@ -1,50 +1,27 @@
 # herdr-meta
 
-**Speak to one session, reach them all. A plugin for [herdr](https://herdr.dev): press a key and say what you want. It finds the right one of your agent sessions, puts the message in, and tells you where you are needed.**
+**Know which agent needs you, jump there with one key, and talk to all of them from one place. A plugin for [herdr](https://herdr.dev), with speech recognition on your own computer.**
 
 [![Tests](../../actions/workflows/tests.yml/badge.svg)](../../actions/workflows/tests.yml)
 [![Release](https://img.shields.io/github/v/release/otherland1312/herdr-meta)](../../releases)
-[![Requirements](../../actions/workflows/requirements.yml/badge.svg)](https://otherland1312.github.io/herdr-meta/)
+[![Requirements](../../actions/workflows/requirements.yml/badge.svg)](https://otherland1312.github.io/herdr-meta/requirements/)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
 <p align="center">
 <img src="docs/img/demo.gif" width="900" alt="A herdr window with five sessions. A small window opens, the spoken words appear in it, and the message arrives in the session shop. Then the question: Where am I needed? Two sessions wait, with what they ask. The key F10 goes to the first and then to the second.">
 </p>
 
-<sub>Recorded in a real herdr with the real window and speech recognition. The sessions, their texts and the answers are invented, and the voice comes from a file.</sub>
+<sub>Recorded in a real herdr with the real window and speech recognition. The sessions, their texts and the answers are invented, the voice comes from a file, and the waits are shortened. In daily use an answer takes several seconds.</sub>
 
-- **Word by word:** your words appear while you speak. The speech recognition runs on your own computer.
-- **No searching:** a permanent session called *meta* knows all the others and chooses. When it is not sure, it asks you.
-- **Where am I needed?** Open questions come first, then finished work, with what each one needs.
-- **One after another:** <kbd>F10</kbd> takes you to the next session that waits for you, until you have seen them all.
+- **Where am I needed?** Ask, and get the sessions that wait for you, with what each one needs. Open questions come first, then finished work.
+- **One key to the next one:** <kbd>F10</kbd> takes you to the next session that waits, until you have seen them all.
+- **Say it once:** press <kbd>F9</kbd> and speak. A permanent session called *meta* finds the right session and puts your message in. When it is not sure, it asks you.
 - **Show me:** ask for a session, a file, a picture, a web page or a table, and it is on your screen.
+- **Private speech:** your voice becomes text on your own computer, and the words appear while you speak.
 - **Careful:** it is built never to answer a session's question for you. In Claude Code it also never writes into text you have not sent.
 - **Modular:** the agent, the speech recognition, the microphone and the keys can each be changed without touching the rest.
 
-[The problem](#the-problem) · [The idea](#the-idea) · [Install](#install) · [Use](#use) · [Make it yours](#make-it-yours) · [How it works](#how-it-works) · [Privacy and safety](#privacy-and-safety) · [Limits](#limits)
-
-## The problem
-
-With herdr you can run many coding agents side by side. Then you become the one who runs between them.
-
-- **Finding the right one.** You have a thought about the shop. Which of the twelve sessions was the shop?
-- **Losing your place.** You go there, type, come back, and have forgotten what you were doing.
-- **Waiting without knowing.** One session has been asking for an hour if it may go on. Another is finished, and nobody has looked.
-- **Lost ideas.** A thought that fits no open session is gone, because writing it down takes longer than having it.
-
-## The idea
-
-One session sits above all the others, and you speak to that one.
-
-- **You say what, it works out where.** It looks at the titles, folders and last messages of your sessions, fresh for each request.
-- **You stay where you are.** The window opens over your work and closes again.
-- **Clear requests go out at once.** You are not asked to confirm. You see where the message went and what it says.
-- **Unclear ones do not.** Then it asks one short question, or offers to put the thought on your list.
-- **It passes things on and does not do the work.** The session that owns the project does that.
-
-### Why not simply dictate?
-
-Dictation types your words into the pane in front of you. When you are already in the right place, that is simpler and better, and [herdr-dictate](https://github.com/abhishekrana/herdr-dictate) does it. [herdr-sheepdog](https://github.com/kccarlos/herdr-sheepdog) also manages your agents by voice, works from a phone, and can answer them for you. herdr-meta is smaller, turns speech into text on your own computer, and leaves the answers to you.
+[Install](#install) · [Use](#use) · [The problem](#the-problem) · [The idea](#the-idea) · [Make it yours](#make-it-yours) · [How it works](#how-it-works) · [Privacy and safety](#privacy-and-safety) · [Limits](#limits) · [Help](docs/help.md)
 
 ## Install
 
@@ -57,7 +34,7 @@ herdr plugin action invoke herdr-meta.setup
 
 Run both inside herdr. The first command installs the speech recognition into the plugin's folder: about 0.4 GB, or 2.5 GB with the libraries for an NVIDIA card. The second one checks your microphone, downloads the speech models (0.6 GB, or 2.2 GB with an NVIDIA card) and offers to add the keys. It shows the lines first, asks, and keeps a copy of your settings.
 
-At the first start the agent may ask if you trust the folder of meta. Press <kbd>Shift</kbd>+<kbd>F9</kbd> and answer once.
+At the first start the agent may ask if you trust the folder of meta. Press <kbd>Shift</kbd>+<kbd>F9</kbd> and answer once. When something does not work, [the help page](docs/help.md) has the usual causes.
 
 <details>
 <summary>Add the keys by hand, or choose others</summary>
@@ -114,6 +91,29 @@ A recording ends after five minutes. Then the window asks before it sends.
 <img src="docs/img/needed.png" width="620" alt="The window with the question Where am I needed? and the answer: two sessions wait for you, garden asks if it may delete old photos, thesis has finished chapter 3 and asks if it shall go on.">
 </p>
 
+## The problem
+
+With herdr you can run many coding agents side by side. Then you become the one who runs between them.
+
+- **Finding the right one.** You have a thought about the shop. Which of the twelve sessions was the shop?
+- **Losing your place.** You go there, type, come back, and have forgotten what you were doing.
+- **Waiting without knowing.** One session has been asking for an hour if it may go on. Another is finished, and nobody has looked.
+- **Lost ideas.** A thought that fits no open session is gone, because writing it down takes longer than having it.
+
+## The idea
+
+One session sits above all the others, and you speak to that one.
+
+- **You say what, it works out where.** It looks at the titles, folders and last messages of your sessions, fresh for each request.
+- **You stay where you are.** The window opens over your work and closes again.
+- **Clear requests go out at once.** You are not asked to confirm. You see where the message went and what it says.
+- **Unclear ones do not.** Then it asks one short question, or offers to put the thought on your list.
+- **It passes things on and does not do the work.** The session that owns the project does that.
+
+### Why not simply dictate?
+
+Dictation types your words into the pane in front of you. When you are already in the right place, that is simpler and better, and [herdr-dictate](https://github.com/abhishekrana/herdr-dictate) does it. [herdr-sheepdog](https://github.com/kccarlos/herdr-sheepdog) also manages your agents by voice, works from a phone, and can answer them for you. herdr-meta is smaller, turns speech into text on your own computer, and leaves the answers to you.
+
 ## Make it yours
 
 The parts do not know each other. You can change one and leave the rest.
@@ -131,28 +131,7 @@ The parts do not know each other. You can change one and leave the rest.
 | Choose other keys | [In herdr's settings](#install) | No |
 | Support one kind of agent fully | One Python file. [This guide](docs/agents.md) has an example of about ten lines. | One file |
 
-[The guide](docs/agents.md) also says what works with which agent. Some checks are only possible with Claude Code.
-
-### All settings
-
-All are optional. They go into `config.toml` in the folder that `herdr plugin config-dir herdr-meta` prints.
-
-| Setting | Default | Meaning |
-|---|---|---|
-| `home` | `"~/.local/share/herdr-meta"` | The folder of meta, with your lists and the log of sent messages |
-| `agent` | `"claude"` | The agent that meta runs in, for example `"opencode"`. [What works with which](docs/agents.md) |
-| `model` | `""` | The model of meta. Empty means `sonnet` for Claude Code, and the default of any other agent. |
-| `delivery` | `"type"` | How a message gets into a session. `"type"` writes it into the input box, like you do. `"message"` uses the message system of the agent. [The difference](docs/agents.md#typing-or-messages) |
-| `agent_args` | `[]` | More arguments for the start of the agent |
-| `speech_command` | `""` | Your own speech recognition: a program that gets a WAV file and prints the text |
-| `speech_model` | `"auto"` | `auto` takes Whisper `large-v3-turbo` on an NVIDIA card and `small` on the processor. Any [faster-whisper](https://github.com/SYSTRAN/faster-whisper) model works. Run the setup again after a change, because only the setup downloads. |
-| `language` | `"auto"` | For example `"en"` or `"de"`. Set it when you do not speak English: with `auto` the first two seconds look like English. |
-| `recorder` | `""` | Your own command that writes 16 kHz, 16 bit, mono sound to its output |
-| `live` | `true` | `false` shows the words only at the end |
-
-Your lists `todo.md`, `notes.md` and `projects.md`, your names in `words.txt` and your rules in `rules.local.md` are in the folder of meta. They stay when you update. The other files there are written anew when meta starts.
-
-The names in `words.txt` count for the text that is sent. The quick words while you speak can still be wrong, because the small model has no such list.
+[All settings](docs/settings.md) are on their own page. [The guide](docs/agents.md) also says what works with which agent, because some checks are only possible with Claude Code.
 
 ## How it works
 
@@ -189,35 +168,12 @@ The names in `words.txt` count for the text that is sent. The quick words while 
 - herdr recognises the state of a session from its screen. The program checks the input box as well, directly before it sends. A new kind of dialog, or a key you press in that moment, could still get past both.
 - How often meta chooses the right session has not been measured yet.
 
-## When something is wrong
+## Versions and tests
 
-- **Check everything:** `herdr plugin action invoke herdr-meta.setup`. You can run it as often as you like.
-- **"meta is asking you something":** press <kbd>Shift</kbd>+<kbd>F9</kbd> and answer. At the first start it is the question about the folder.
-- **The key does nothing:** `herdr plugin log list --plugin herdr-meta` shows the last errors.
-- **Many wrong words:** the small model for the processor makes more mistakes. Set `language`, or free 1.5 GB on the graphics card.
-- **Update:** `herdr plugin update herdr-meta`. Your lists stay.
-
-**Remove it:** `herdr plugin uninstall herdr-meta`, and take the three keys out of herdr's settings. Close the workspace meta. Your lists stay in the folder of meta, and the speech models in `~/.cache/huggingface/hub` and `~/.cache/herdr-meta`, until you delete them.
-
-## Tests
-
-The tests need no microphone, no speech model and no agent. Two tests of the real speech recognition run only with `SPEECH=small`.
-
-```bash
-git clone https://github.com/otherland1312/herdr-meta && cd herdr-meta
-scripts/build.sh && uv sync --inexact   # the second one adds pytest
-herdr plugin link .
-tests/check.sh                          # seconds
-.venv/bin/python -m pytest              # with a fake herdr
-python3 tests/smoke.py                  # in a real herdr, apart from yours
-```
-
-## Versions
-
-The [list of changes](CHANGELOG.md) says what is new. Each version is a [release](../../releases).
+The [list of changes](CHANGELOG.md) says what is new. Each version is a [release](../../releases). [How to run the tests](docs/help.md#run-the-tests).
 
 ## How it was made
 
-Written with Claude Code (Claude Opus), from the wishes and decisions of one person who uses it every day. The tests run on every change. Every requirement has a test case with its steps, and is linked to its code and its tests on [the requirements page](https://otherland1312.github.io/herdr-meta/).
+Written with Claude Code (Claude Opus), from the wishes and decisions of one person who uses it every day. The tests run on every change. Every requirement has a test case with its steps, and is linked to its code and its tests on [the requirements page](https://otherland1312.github.io/herdr-meta/requirements/).
 
 [MIT](LICENSE). Not connected with herdr or Anthropic.
