@@ -1,5 +1,5 @@
 """The window behind the hotkey: record, show the words, give them to meta, show the answer."""
-# Requirements: R-TALK-1, R-TALK-2, R-TALK-4, R-TALK-5, R-TALK-6, R-TALK-9, R-SES-4
+# Requirements: R-TALK-1, R-TALK-2, R-TALK-4, R-TALK-5, R-TALK-6, R-TALK-9, R-SES-4, R-SET-6
 import array
 import os
 import select
@@ -11,9 +11,10 @@ import threading
 import time
 import tty
 
+from . import setup
 from .agents import of
 from .config import NAME, herdr, home, meta_status, read_json, result, settings, state_file
-from .ears import LONGEST, RATE, Live, Recording, engine, recorder
+from .ears import LONGEST, RATE, Live, Recording, engine, installed, recorder
 from .quick import Quick
 from .sessions import go_on
 
@@ -26,6 +27,10 @@ QUIET = 8      # seconds without work and without an answer, then something is w
 
 class Closed(Exception):
     """The user closed the window."""
+
+
+class NoVoice(Exception):
+    """The speech recognition is not installed."""
 
 
 def key(timeout):
@@ -219,6 +224,8 @@ def confirmed(text):
 
 def run():
     own = settings()
+    if not installed(own):
+        raise NoVoice
     command = recorder(own["recorder"])
     ears = engine(own, names())
     threading.Thread(target=ears.load, daemon=True).start()
@@ -250,6 +257,10 @@ def main():
         run()
     except (Closed, KeyboardInterrupt):
         pass
+    except NoVoice:      # the setup asks if the user wants it
+        termios.tcsetattr(0, termios.TCSADRAIN, old)
+        sys.stdout.write("\x1b[?25h\x1b[2J\x1b[H")
+        setup.main()
     except (Exception, SystemExit) as e:
         draw((RED + BOLD, "Something went wrong."), ("", str(e) or type(e).__name__), "", (DIM, "any key: close"))
         key(120)

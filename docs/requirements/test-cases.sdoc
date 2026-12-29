@@ -693,4 +693,24 @@ RELATIONS:
 - TYPE: Parent
   VALUE: R-SET-5
 
+[TEST_CASE]
+UID: TC-SET-6
+TITLE: Small first, then with voice
+KIND: Automated
+GIVEN: >>>
+The plugin was never installed on this computer.
+<<<
+STEPS: >>>
+1. Install the plugin and press F10 while sessions wait.
+2. Press F9.
+3. Say no in the setup. In another run say yes.
+4. Update the plugin after a yes.
+<<<
+EXPECTED: >>>
+F10 works without the speech recognition. F9 asks if the voice is wanted and names the size. After no only the key F10 is offered. After yes the speech recognition is installed and all keys are offered. The update keeps it.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-SET-6
+
 [[/SECTION]]

@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.0, 29 December 2026
+
+- New: the installation is small. F10, the key to the next session that waits, works at once with about 1 MB. The setup asks if you want the voice too, and says how much it downloads.
+- When you already use the voice, the update keeps it.
+
 ## 0.3.0, 29 December 2026
 
 - New: ask for the memory, the processor, the disks or the graphics card, and the answer with the biggest programs appears in the window.

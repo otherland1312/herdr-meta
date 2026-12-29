@@ -204,17 +204,17 @@ wheels = [
 
 [[package]]
 name = "herdr-meta"
-version = "0.3.0"
+version = "0.4.0"
 source = { virtual = "." }
-dependencies = [
-    { name = "faster-whisper" },
-    { name = "sherpa-onnx" },
-]
 
 [package.optional-dependencies]
 cuda = [
     { name = "nvidia-cublas-cu12" },
     { name = "nvidia-cudnn-cu12" },
+]
+speech = [
+    { name = "faster-whisper" },
+    { name = "sherpa-onnx" },
 ]
 
 [package.dev-dependencies]
@@ -224,12 +224,12 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "faster-whisper", specifier = ">=1.2" },
+    { name = "faster-whisper", marker = "extra == 'speech'", specifier = ">=1.2" },
     { name = "nvidia-cublas-cu12", marker = "extra == 'cuda'" },
     { name = "nvidia-cudnn-cu12", marker = "extra == 'cuda'", specifier = ">=9" },
-    { name = "sherpa-onnx", specifier = ">=1.12" },
+    { name = "sherpa-onnx", marker = "extra == 'speech'", specifier = ">=1.12" },
 ]
-provides-extras = ["cuda"]
+provides-extras = ["speech", "cuda"]
 
 [package.metadata.requires-dev]
 dev = [{ name = "pytest", specifier = ">=8" }]

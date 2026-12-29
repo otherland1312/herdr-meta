@@ -1,7 +1,9 @@
-"""Checks what is needed, gets the speech model, and adds the keys when the user says yes."""
-# Requirements: R-SET-4, R-SET-5
+"""Checks what is needed and adds the keys when the user says yes. The speech recognition comes only when the user wants it."""
+# Requirements: R-SET-4, R-SET-5, R-SET-6
 import array
+import importlib
 import os
+import subprocess
 import sys
 import time
 import tomllib
@@ -9,8 +11,8 @@ from pathlib import Path
 
 from . import quick
 from .agents import of
-from .config import config_file, herdr, home, settings
-from .ears import ON_PROCESSOR, Recording, engine, recorder
+from .config import ROOT, config_file, herdr, home, settings
+from .ears import ON_PROCESSOR, Recording, engine, installed, recorder
 
 KEYS = {"talk": "f9", "next": "f10", "open": "shift+f9"}
 MARK = "# --- herdr-meta ---"
@@ -22,11 +24,12 @@ def herdr_config():
     return Path(os.environ.get("XDG_CONFIG_HOME", "~/.config")).expanduser() / "herdr" / "config.toml"
 
 
-def missing_keys(text):
+def missing_keys(text, actions=tuple(KEYS)):
     """The keys that are not bound yet, as text for config.toml. Raises when one is used for something else."""
     bound = tomllib.loads(text).get("keys", {}).get("command", [])
     out = ""
-    for action, key in KEYS.items():
+    for action in actions:
+        key = KEYS[action]
         if any(b.get("command") == f"herdr-meta.{action}" for b in bound):
             continue
         if used := next((b for b in bound if b.get("key") == key), None):
@@ -55,9 +58,25 @@ def line(ok, what, more=""):
     return ok
 
 
-def main():
-    print("\n  meta: set up and check\n")
-    own = settings()
+def yes(question):
+    return input(f"  {question} [y/N] ").strip().lower() == "y"
+
+
+def add_voice():
+    """Installs the speech recognition, when the user wants it."""
+    print("  Voice is not installed. With it you press F9 and talk to all your sessions through one.\n"
+          "  It runs on this computer and needs about 1 GB, or 4.7 GB with an NVIDIA graphics card.\n"
+          "  F10, the key to the next session that waits, works without it.\n")
+    if not yes("Add voice now?"):
+        return False
+    if subprocess.run(["bash", ROOT / "scripts" / "build.sh", "speech"]).returncode:
+        raise RuntimeError("The installation of the speech recognition stopped, see above. Run the setup again.")
+    importlib.invalidate_caches()
+    return True
+
+
+def check_voice(own):
+    """The agent, the microphone and the speech models. The first time they are downloaded."""
     there = of(own["agent"]).installed()
     good = line(there, f"The agent for meta: {own['agent']}", "" if there else "install it first, or set another agent")
     line(True, "Folder of meta", str(home()))
@@ -85,14 +104,27 @@ def main():
             line(True, "Live words", "word by word in English")
         except (OSError, RuntimeError) as e:
             line(False, "Live words", f"{e}. They come from Whisper instead, more slowly.")
+    return good
+
+
+def main():
+    print("\n  meta: set up and check\n")
+    own, good = settings(), True
+    voice = installed(own)
+    try:
+        voice = voice or add_voice()
+    except RuntimeError as e:
+        good = line(False, "Voice", str(e))
+    if voice:
+        good = check_voice(own)
     path = herdr_config()
     try:
-        addition = missing_keys(path.read_text() if path.exists() else "")
+        addition = missing_keys(path.read_text() if path.exists() else "", tuple(KEYS) if voice else ("next",))
         if not addition:
             line(True, "Keys", "are set")
         else:
             print(f"\n  This would be added to {path}:\n{addition}")
-            if input("  Add it? A copy of the old file is kept. [y/N] ").strip().lower() == "y":
+            if yes("Add it? A copy of the old file is kept."):
                 line(True, "Keys", f"added, old file: {add_keys(path, addition)}")
             else:
                 line(True, "Keys", "not added")
@@ -100,10 +132,14 @@ def main():
         good = line(False, "Keys", f"{e}. Choose other keys by hand, see the README.")
     if path.exists() and tomllib.loads(path.read_text()).get("ui", {}).get("toast", {}).get("delivery", "off") == "off":
         print('\n  Tip: herdr shows no notifications now. With delivery = "herdr" under [ui.toast] in its settings you see the\n'
-              "  answer of meta also when you have closed the window.")
-    print("\n  Ready. Press F9 in any pane and speak. F10 goes to the next session that waits." if good else
-          "\n  Something is missing, see above.")
-    print("  At its first start the agent may ask if you trust the folder of meta. Open meta and answer once.\n")
+              "  answer of meta also when you have closed the window, and F10 says how many sessions are left.")
+    if not good:
+        print("\n  Something is missing, see above.\n")
+    elif voice:
+        print("\n  Ready. Press F9 in any pane and speak. F10 goes to the next session that waits.\n"
+              "  At its first start the agent may ask if you trust the folder of meta. Open meta and answer once.\n")
+    else:
+        print("\n  Ready. F10 goes to the next session that waits. For voice, run this setup again.\n")
     if sys.stdin.isatty():
         input("  Enter: close ")
     return not good

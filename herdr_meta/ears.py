@@ -6,6 +6,7 @@ recording gets long, its beginning is kept as it is. The text that is sent alway
 # Requirements: R-MOD-3, R-TALK-2, R-TALK-3, R-TALK-8, R-PRIV-1
 import ctypes
 import glob
+import importlib.util
 import os
 import shlex
 import shutil
@@ -28,6 +29,11 @@ RECORDERS = [["arecord", "-q", "-t", "raw", "-f", "S16_LE", "-r", str(RATE), "-c
              ["rec", "-q", "-t", "raw", "-e", "signed", "-b", "16", "-r", str(RATE), "-c", "1", "-"],
              ["ffmpeg", "-v", "error", "-f", "avfoundation" if sys.platform == "darwin" else "pulse",
               "-i", ":default" if sys.platform == "darwin" else "default", "-ar", str(RATE), "-ac", "1", "-f", "s16le", "-"]]
+
+
+def installed(own):
+    """Can it hear? The speech recognition is not part of the small installation."""
+    return bool(own["speech_command"] or importlib.util.find_spec("faster_whisper"))
 
 
 def recorder(own=""):

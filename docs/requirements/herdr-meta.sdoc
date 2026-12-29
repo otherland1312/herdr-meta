@@ -42,7 +42,7 @@ ELEMENTS:
     TYPE: SingleChoice(Must, Should, Could)
     REQUIRED: True
   - TITLE: RELEASE
-    TYPE: SingleChoice(0.1, 0.2, 0.3, Later)
+    TYPE: SingleChoice(0.1, 0.2, 0.3, 0.4, Later)
     REQUIRED: True
   - TITLE: TITLE
     TYPE: String
@@ -692,6 +692,23 @@ STATEMENT: >>>
 The setup shall check Claude Code, microphone, speech model and keys, and a wrong setting shall be named.
 <<<
 VERIFICATION: Test and manual check
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-5
+
+[REQUIREMENT]
+UID: R-SET-6
+STATUS: Implemented
+PRIORITY: Should
+RELEASE: 0.4
+TITLE: Small first, voice when wanted
+STATEMENT: >>>
+The installation shall bring only what the key to the next waiting session needs. The speech recognition shall be added when the user agrees in the setup, after the size was named. An update shall keep it.
+<<<
+RATIONALE: >>>
+A download of several gigabytes keeps people from trying the plugin.
+<<<
+VERIFICATION: Test, also in a real herdr
 RELATIONS:
 - TYPE: Parent
   VALUE: N-5

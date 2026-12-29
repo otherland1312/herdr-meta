@@ -27,7 +27,7 @@ class Ears:
     def read(self, pcm):
         self.n += 1
         return [("we have to put" if self.n == 1 else "we have to put this into the shop", 1.0)]
-talk.engine = Ears
+talk.engine, talk.installed = Ears, lambda own: True
 talk.main()
 """
 

@@ -2,7 +2,7 @@
 
 Written by `tests/trace.py write`. Do not edit. The requirements are in [herdr-meta.sdoc](herdr-meta.sdoc), the test cases with their steps in [test-cases.sdoc](test-cases.sdoc), the manual checks in [manual-checks.md](manual-checks.md).
 
-34 requirements are built. 33 have an automated test, 1 only a manual check. 0 are drafts, not built yet.
+35 requirements are built. 34 have an automated test, 1 only a manual check. 0 are drafts, not built yet.
 
 | Requirement | Title | Test case | Code | Automated tests | Manual checks |
 |---|---|---|---|---|---|
@@ -40,3 +40,4 @@ Written by `tests/trace.py write`. Do not edit. The requirements are in [herdr-m
 | R-SET-3 | One meta | TC-SET-3 Only one meta | [start.py](../../herdr_meta/start.py) | [test_setup.py](../../tests/test_setup.py) starts once<br>[test_setup.py](../../tests/test_setup.py) finds the session that herdr restored<br>[test_setup.py](../../tests/test_setup.py) after a restart of herdr the session works again<br>[test_setup.py](../../tests/test_setup.py) two starts at once make one meta<br>[test_talk.py](../../tests/test_talk.py) starts meta when it is not there |  |
 | R-SET-4 | Ask before keys change | TC-SET-4 The keys | [setup.py](../../herdr_meta/setup.py) | [test_setup.py](../../tests/test_setup.py) the whole setup<br>[test_setup.py](../../tests/test_setup.py) adds keys and keeps a copy<br>[test_setup.py](../../tests/test_setup.py) takes the old settings back when herdr refuses<br>[test_setup.py](../../tests/test_setup.py) does not take a key that is used |  |
 | R-SET-5 | Say what is wrong | TC-SET-5 Something is wrong | [config.py](../../herdr_meta/config.py)<br>[setup.py](../../herdr_meta/setup.py) | [test_messages.py](../../tests/test_messages.py) a wrong word in the setting is reported<br>[test_setup.py](../../tests/test_setup.py) the whole setup<br>[test_setup.py](../../tests/test_setup.py) a wrong setting is named |  |
+| R-SET-6 | Small first, voice when wanted | TC-SET-6 Small first, then with voice | [setup.py](../../herdr_meta/setup.py)<br>[talk.py](../../herdr_meta/talk.py)<br>[scripts/build.sh](../../scripts/build.sh)<br>[tests/smoke.py](../../tests/smoke.py) | [test_setup.py](../../tests/test_setup.py) voice comes only when wanted<br>[test_setup.py](../../tests/test_setup.py) the build is small and an update keeps the voice |  |

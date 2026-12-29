@@ -1,6 +1,6 @@
 """The plugin in a real herdr, in a session and a home folder of its own: link it, open the window with the action, see it listen.
-The speech model and Claude are not needed. Usage: python tests/smoke.py"""
-# Requirements: R-SET-1
+The speech model and Claude are not needed. Without the speech recognition F9 opens the setup. Usage: python tests/smoke.py"""
+# Requirements: R-SET-1, R-SET-6
 import fcntl
 import json
 import os
@@ -87,9 +87,14 @@ def main():
             print("ok    herdr accepts the plugin and its actions")
             seen = b""
             os.write(fd, b"\x1b[20~")      # F9
-            until(b"Listening")
-            print("ok    F9 opens the window and it listens")
-            os.write(fd, b"\x1b")
+            if subprocess.run([ROOT / ".venv/bin/python", "-c", "import faster_whisper"], capture_output=True).returncode:
+                until(b"voice")      # herdr does not draw spaces
+                print("ok    small installation: F9 asks if you want the voice")
+                os.write(fd, b"\x03")
+            else:
+                until(b"Listening")
+                print("ok    F9 opens the window and it listens")
+                os.write(fd, b"\x1b")
             time.sleep(2)      # until the window is closed, it gets the keys
             through_the_open_ones(herdr, lambda: os.write(fd, b"\x1b[21~"))
             seen = b""

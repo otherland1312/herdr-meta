@@ -5,6 +5,7 @@ import sys
 import time
 import tomllib
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -130,12 +131,46 @@ def test_the_whole_setup(herdr, monkeypatch, capsys, answer, keys):  # R-SET-4, 
     own.write_text("")
     monkeypatch.setenv("HERDR_CONFIG_PATH", str(own))
     monkeypatch.setattr(setup, "engine", Ears)
+    monkeypatch.setattr(setup, "installed", lambda own: True)
     monkeypatch.setattr(setup.quick, "download", lambda: None)
     monkeypatch.setattr("builtins.input", lambda _: answer)
     assert not setup.main()
     out = capsys.readouterr().out
     assert "✗" not in out and "Ready" in out and "no notifications" in out
     assert len(tomllib.loads(own.read_text()).get("keys", {}).get("command", [])) == keys
+
+
+@pytest.mark.parametrize("answers, code, keys, says", [
+    ("ny", 0, {"f10"}, "Ready. F10 goes"),
+    ("yy", 0, {"f9", "f10", "shift+f9"}, "Press F9"),
+    ("yy", 1, {"f10"}, "installation of the speech")])
+def test_voice_comes_only_when_wanted(herdr, monkeypatch, capsys, answers, code, keys, says):  # R-SET-6
+    ran, answers = [], list(answers)
+    own = herdr.folder / "own.toml"
+    own.write_text("")
+    monkeypatch.setenv("HERDR_CONFIG_PATH", str(own))
+    monkeypatch.setattr(setup, "installed", lambda own: False)
+    monkeypatch.setattr(setup, "check_voice", lambda own: True)
+    monkeypatch.setattr(setup, "subprocess", SimpleNamespace(run=lambda c: ran.append(c) or SimpleNamespace(returncode=code)))
+    monkeypatch.setattr("builtins.input", lambda _: answers.pop(0))
+    assert setup.main() == bool(code)
+    out = capsys.readouterr().out
+    assert says in out and "1 GB, or 4.7 GB" in out
+    assert [c[-1] for c in ran] == (["speech"] if "f9" in keys or code else [])
+    assert {k["key"] for k in tomllib.loads(own.read_text())["keys"]["command"]} == keys
+
+
+@pytest.mark.parametrize("before, argument, speech", [(False, [], False), (True, [], True), (False, ["speech"], True)])
+def test_the_build_is_small_and_an_update_keeps_the_voice(tmp_path, before, argument, speech):  # R-SET-6
+    for name in ("uv", "nvidia-smi"):
+        (tmp_path / name).write_text(f"#!/bin/sh\n[ {name} = uv ] && echo CALL $* || exit 1\n")
+        (tmp_path / name).chmod(0o755)
+    if before:
+        (tmp_path / "cache" / "herdr-meta").mkdir(parents=True)
+    env = {"PATH": f"{tmp_path}:/usr/bin:/bin", "HOME": str(tmp_path), "XDG_CACHE_HOME": str(tmp_path / "cache")}
+    r = subprocess.run(["bash", ROOT / "scripts" / "build.sh", *argument], capture_output=True, text=True, check=True, env=env)
+    assert ("--extra speech" in r.stdout) == speech and "cuda" not in r.stdout and "CALL sync" in r.stdout
+    assert (tmp_path / "cache" / "herdr-meta").exists() == speech
 
 
 def test_adds_keys_and_keeps_a_copy(herdr):  # R-SET-4

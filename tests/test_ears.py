@@ -89,6 +89,7 @@ def test_same_ignores_case_and_signs():  # R-TALK-2
 
 
 def test_the_window_never_downloads(tmp_path, monkeypatch):  # R-TALK-8, R-PRIV-1
+    pytest.importorskip("faster_whisper")
     import huggingface_hub.constants
     monkeypatch.setattr(huggingface_hub.constants, "HF_HUB_CACHE", str(tmp_path))
     ears = Ears("tiny")
@@ -132,7 +133,7 @@ def test_nothing_records_after_the_end():  # R-PRIV-1
 
 
 def test_no_large_model_without_a_card(monkeypatch):  # R-TALK-8
-    import ctranslate2
+    ctranslate2 = pytest.importorskip("ctranslate2")
     monkeypatch.setattr(ctranslate2, "get_cuda_device_count", lambda: 0)
     assert not card_has_room()
 

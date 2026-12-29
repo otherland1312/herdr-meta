@@ -1,11 +1,11 @@
 id = "herdr-meta"
 name = "Meta"
-version = "0.3.0"
+version = "0.4.0"
 min_herdr_version = "0.9.0"
 description = "Know which agent needs you, jump there with one key, and talk to all of them from one place"
 platforms = ["linux", "macos"]
 
-# Makes .venv with the speech recognition. Needs uv.
+# Makes .venv. The speech recognition comes only when the user wants it, in the setup. Needs uv.
 [[build]]
 command = ["bash", "scripts/build.sh"]
 

@@ -14,7 +14,7 @@
 <sub>Recorded in a real herdr with the real window and speech recognition. The sessions, their texts and the answers are invented, the voice comes from a file, and the waits are shortened. In daily use an answer takes several seconds.</sub>
 
 - **Where am I needed?** Ask, and get the sessions that wait for you, with what each one needs. Open questions come first, then finished work.
-- **One key to the next one:** <kbd>F10</kbd> takes you to the next session that waits, until you have seen them all.
+- **One key to the next one:** <kbd>F10</kbd> takes you to the next session that waits, until you have seen them all. It works at once, without the voice and without an agent of its own.
 - **Say it once:** press <kbd>F9</kbd> and speak. A permanent session called *meta* finds the right session and puts your message in. When it is not sure, it asks you.
 - **Show me:** ask for a session, a file, a picture, a web page or a table, and it is on your screen.
 - **Private speech:** your voice becomes text on your own computer, and the words appear while you speak.
@@ -25,14 +25,16 @@
 
 ## Install
 
-You need Linux or a Mac, herdr 0.9 or newer, an agent such as [Claude Code](https://code.claude.com), [uv](https://docs.astral.sh/uv/getting-started/installation/), and one program that records: `arecord` (package alsa-utils), `parecord` (pulseaudio-utils), `rec` (sox) or `ffmpeg`. An NVIDIA graphics card makes it faster and is not required.
+You need Linux or a Mac, herdr 0.9 or newer, and [uv](https://docs.astral.sh/uv/getting-started/installation/). Run both lines inside herdr:
 
 ```bash
 herdr plugin install otherland1312/herdr-meta
 herdr plugin action invoke herdr-meta.setup
 ```
 
-Run both inside herdr. The first command installs the speech recognition into the plugin's folder: about 0.4 GB, or 2.5 GB with the libraries for an NVIDIA card. The second one checks your microphone, downloads the speech models (0.6 GB, or 2.2 GB with an NVIDIA card) and offers to add the keys. It shows the lines first, asks, and keeps a copy of your settings.
+The first line installs only what <kbd>F10</kbd> needs: about 1 MB, and Python when yours is older than 3.11. The setup asks if you want the voice too, and offers to add the keys. It shows the lines first, asks, and keeps a copy of your settings.
+
+**With the voice** you also need an agent such as [Claude Code](https://code.claude.com), and one program that records: `arecord` (package alsa-utils), `parecord` (pulseaudio-utils), `rec` (sox) or `ffmpeg`. It downloads about 1 GB, or 4.7 GB with an NVIDIA graphics card, because the speech recognition runs on your own computer. The card makes it faster and is not required. You can add the voice later: run the setup again.
 
 At the first start the agent may ask if you trust the folder of meta. Press <kbd>Shift</kbd>+<kbd>F9</kbd> and answer once. When something does not work, [the help page](docs/help.md) has the usual causes.
 
@@ -123,6 +125,7 @@ The parts do not know each other. You can change one and leave the rest.
 | Run meta in another agent than Claude Code | `agent = "opencode"`, or any other that herdr can start | No |
 | Send messages to other agents | Nothing to do. Every agent that herdr knows can get them. | No |
 | Send with the message system of the agent instead of typing | `delivery = "message"`, for Claude Code and OpenCode | No |
+| Use only <kbd>F10</kbd>, without the voice | Answer "n" when the setup asks | No |
 | Use it without a graphics card | Nothing to do. It chooses a smaller speech model. | No |
 | Use another speech recognition, for example whisper.cpp or a service | `speech_command`, any program that prints the text of a WAV file | No |
 | Use another microphone or recorder | `recorder`, any program that writes sound to its output | No |
