@@ -119,6 +119,8 @@ def main(write, copy):
     wrong += [f"{r} ({f['TITLE']}) has no test and no manual check" for r, f in built.items() if not f["tests"] and not f["manual"]]
     wrong += [f"{r} ({f['TITLE']}) has no test case" for r, f in built.items() if not f["case"]]
     wrong += [f"{r} ({f['TITLE']}) is named in no source file" for r, f in built.items() if not f["code"]]
+    versions = re.search(r"TITLE: RELEASE\n    TYPE: SingleChoice\((.*)\)", (DOCS / "herdr-meta.sdoc").read_text())[1].split(", ")
+    wrong += [f"{r} has the release {f['RELEASE']}, which is missing in the list at the top of herdr-meta.sdoc" for r, f in need.items() if f["RELEASE"] not in versions]
     auto = sum(bool(f["tests"]) for f in built.values())
     line = f"{len(built)} requirements are built. {auto} have an automated test, {len(built) - auto} only a manual check. {len(need) - len(built)} are drafts, not built yet."
     rows = [f"| {r} | {f['TITLE']} | {f['case']} | {'<br>'.join(f['code'])} | {'<br>'.join(f['tests']) or 'none'} | {'<br>'.join(f['manual'])} |" for r, f in built.items()]

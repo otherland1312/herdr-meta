@@ -42,7 +42,7 @@ ELEMENTS:
     TYPE: SingleChoice(Must, Should, Could)
     REQUIRED: True
   - TITLE: RELEASE
-    TYPE: SingleChoice(0.1, 0.2, Later)
+    TYPE: SingleChoice(0.1, 0.2, 0.3, Later)
     REQUIRED: True
   - TITLE: TITLE
     TYPE: String
