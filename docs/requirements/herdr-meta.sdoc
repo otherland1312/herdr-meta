@@ -42,7 +42,7 @@ ELEMENTS:
     TYPE: SingleChoice(Must, Should, Could)
     REQUIRED: True
   - TITLE: RELEASE
-    TYPE: SingleChoice(0.1, 0.2, 0.3, 0.4, Later)
+    TYPE: SingleChoice(0.1, 0.2, 0.3, 0.4, 0.5, Later)
     REQUIRED: True
   - TITLE: TITLE
     TYPE: String
@@ -371,6 +371,40 @@ RELEASE: 0.2
 TITLE: Through the open sessions
 STATEMENT: >>>
 A key, or the wish to meta, shall show the next session that waits for the user: first those that ask something, then those that are finished, the longest wait first. An answered session shall drop out. A skipped one shall come again only after all others were shown, except when it asks something new. The user shall see how many are left.
+<<<
+VERIFICATION: Test, also in a real herdr
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-8
+
+[REQUIREMENT]
+UID: R-SES-5
+STATUS: Implemented
+PRIORITY: Should
+RELEASE: 0.5
+TITLE: Who waits, at a glance
+STATEMENT: >>>
+The window for speaking shall also show the sessions that wait for the user, in the order of the key for the next one, each with its last question or sentence. A number shall go to that session. The list shall not delay the recording, hide the spoken words or ask a model.
+<<<
+RATIONALE: >>>
+The user sees where they are needed without asking, and without waiting for an answer.
+<<<
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-2
+
+[REQUIREMENT]
+UID: R-SES-6
+STATUS: Implemented
+PRIORITY: Should
+RELEASE: 0.5
+TITLE: Say a name, be there
+STATEMENT: >>>
+A key shall open a window that goes to the session, tab or workspace whose name the user says or types. It shall go there as soon as one name fits clearly better than the others, also when the name was not heard exactly or only a part of it was said. When none does, it shall show those that fit and go nowhere. No agent shall be asked.
+<<<
+RATIONALE: >>>
+To go somewhere must be quicker than to look for it.
 <<<
 VERIFICATION: Test, also in a real herdr
 RELATIONS:

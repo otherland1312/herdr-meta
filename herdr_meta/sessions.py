@@ -18,6 +18,7 @@ import json
 import os
 import sys
 import time
+from collections import Counter
 from pathlib import Path
 
 from . import computer, show
@@ -60,14 +61,18 @@ def agents(names=True):
         active = a["about"].active(a)
         a["age"] = active and time.time() - active
         rows.append(a)
+    own = own_names(rows) if names else {}
+    for a in rows:
+        a["own"] = own.get(a["pane_id"], "")
     return rows
 
 
 def find(target, rows, exact=False):
     hit = [a for a in rows if a["pane_id"] == target]
     hit = hit or [a for a in rows if a["title"].lower() == target.lower()]
+    hit = hit or [a for a in rows if a["own"].lower() == target.lower()]
     if not exact:
-        hit = hit or [a for a in rows if target.lower() in a["title"].lower()]
+        hit = hit or [a for a in rows if target.lower() in f"{a['title']}\n{a['own']}".lower()]
     if len(hit) != 1:
         die(f"{len(hit)} sessions match '{target}'. " + "; ".join(f"{a['pane_id']} {a['title']}" for a in hit))
     return hit[0]
@@ -96,7 +101,8 @@ def cmd_sessions(_):
         extra += f" | waiting for: {a['waiting_for']}" if a["waiting_for"] else ""
         state = f"{a['agent_status']}, last activity {fmt(a['age'])} ago{extra}"
         print(f"\n{a['pane_id']} [{state}] {a['title']} ({a['about'].kind})\n"
-              f"  folder: {a.get('foreground_cwd') or a.get('cwd')}")
+              f"  folder: {a.get('foreground_cwd') or a.get('cwd')}"
+              + (f"\n  the user calls its tab: {a['own']}" if a["own"] else ""))
         if "screen" in last:
             print(f"  its screen ends with: …{short(last['screen'][-400:], 400)}")
         else:
@@ -196,12 +202,25 @@ def cmd_computer(_):
     print(computer.state())
 
 
+def own_names(rows):
+    """The names that the user gave to tabs, by pane, when the session is the only one in its tab."""
+    label = {t["tab_id"]: t.get("label") or "" for t in (result("tab", "list") or {}).get("tabs", [])}
+    alone = Counter(a.get("tab_id") for a in rows)
+    names = {a["pane_id"]: label.get(a.get("tab_id"), "") for a in rows if alone[a.get("tab_id")] == 1}
+    return {pane: name for pane, name in names.items() if name and not name.isdigit()}
+
+
+def waiting(rows):
+    """Those that wait for the user: questions first, then the finished ones, the longest wait first."""
+    rows = [a for a in rows if a["agent_status"] in ("blocked", "done")]
+    return sorted(rows, key=lambda a: (RANK[a["agent_status"]], -(a["age"] or 0)))
+
+
 def go_on():
     """Shows the next session that waits for the user, and says which one it is. Those that ask come first.
 
     A round is remembered: what was shown does not come again until all were shown, except when it asks something new."""
-    rows = [a for a in agents(names=False) if a["agent_status"] in ("blocked", "done")]
-    rows.sort(key=lambda a: (RANK[a["agent_status"]], -(a["age"] or 0)))
+    rows = waiting(agents(names=False))
     file = state_file("round")
     old = read_json(file) or {}
     seen = old["seen"] if time.time() - old.get("time", 0) < ROUND else {}

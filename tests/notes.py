@@ -32,7 +32,7 @@ def main():
     if not text:
         sys.exit(f"CHANGELOG.md has nothing about {tag}")
     print(text)
-    print("\nInstall: `herdr plugin install otherland1312/herdr-meta`. Update: `herdr plugin update herdr-meta`.")
+    print("\nInstall: `herdr plugin install otherland223/herdr-meta`. Update: `herdr plugin update herdr-meta`.")
 
 
 if __name__ == "__main__":

@@ -1,5 +1,8 @@
 import json
+import os
+import pty
 import re
+import select
 import subprocess
 import sys
 import time
@@ -115,7 +118,7 @@ def test_two_starts_at_once_make_one_meta(herdr):  # R-SET-3
     assert sum(c[:2] == ["workspace", "create"] for c in herdr.calls()) == 1
 
 
-@pytest.mark.parametrize("answer, keys", [("y", 3), ("n", 0)])
+@pytest.mark.parametrize("answer, keys", [("y", 4), ("n", 0)])
 def test_the_whole_setup(herdr, monkeypatch, capsys, answer, keys):  # R-SET-4, R-SET-5
     class Ears:
         error, device = None, "cpu"
@@ -141,9 +144,9 @@ def test_the_whole_setup(herdr, monkeypatch, capsys, answer, keys):  # R-SET-4, 
 
 
 @pytest.mark.parametrize("answers, code, keys, says", [
-    ("ny", 0, {"f10"}, "Ready. F10 goes"),
-    ("yy", 0, {"f9", "f10", "shift+f9"}, "Press F9"),
-    ("yy", 1, {"f10"}, "installation of the speech")])
+    ("ny", 0, {"f8", "f9", "f10"}, "Ready. F10 goes"),
+    ("yy", 0, {"f8", "f9", "f10", "shift+f9"}, "Press F9"),
+    ("yy", 1, {"f8", "f9", "f10"}, "installation of the speech")])
 def test_voice_comes_only_when_wanted(herdr, monkeypatch, capsys, answers, code, keys, says):  # R-SET-6
     ran, answers = [], list(answers)
     own = herdr.folder / "own.toml"
@@ -156,7 +159,7 @@ def test_voice_comes_only_when_wanted(herdr, monkeypatch, capsys, answers, code,
     assert setup.main() == bool(code)
     out = capsys.readouterr().out
     assert says in out and "1 GB, or 4.7 GB" in out
-    assert [c[-1] for c in ran] == (["speech"] if "f9" in keys or code else [])
+    assert [c[-1] for c in ran] == (["speech"] if len(keys) == 4 or code else [])
     assert {k["key"] for k in tomllib.loads(own.read_text())["keys"]["command"]} == keys
 
 
@@ -179,7 +182,7 @@ def test_adds_keys_and_keeps_a_copy(herdr):  # R-SET-4
     path.write_text('[keys]\nprefix = "ctrl+b"\n')
     backup = setup.add_keys(path, setup.missing_keys(path.read_text()))
     keys = tomllib.loads(path.read_text())["keys"]
-    assert keys["prefix"] == "ctrl+b" and {k["key"] for k in keys["command"]} == {"f9", "f10", "shift+f9"}
+    assert keys["prefix"] == "ctrl+b" and {k["key"] for k in keys["command"]} == {"f8", "f9", "f10", "shift+f9"}
     assert backup.read_text() == '[keys]\nprefix = "ctrl+b"\n'
     assert setup.missing_keys(path.read_text()) == ""
 
@@ -218,7 +221,33 @@ def test_a_wrong_setting_is_named(herdr):  # R-SET-5
 def test_manifest_fits_the_files():  # R-SET-1
     m = tomllib.loads((ROOT / "herdr-plugin.toml").read_text())
     assert m["version"] == tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]
-    assert {a["id"] for a in m["actions"]} == {"talk", "next", "open", "setup"}
-    assert {p["id"] for p in m["panes"]} == {"talk", "show", "open", "setup"}
+    assert {a["id"] for a in m["actions"]} == {"talk", "go", "next", "open", "setup"}
+    assert {p["id"] for p in m["panes"]} == {"talk", "go", "show", "open", "setup"}
     for part in m["actions"] + m["panes"] + m["build"] + m["startup"]:
         assert (ROOT / part["command"][1]).exists()
+
+
+def test_only_a_key_after_the_question_is_an_answer(herdr):  # R-SET-4
+    code = ("import time; from herdr_meta import setup; setup.wait('Loading', lambda: time.sleep(1)); "
+            "print('SAID', setup.yes('Add it?'))")
+    pid, fd = pty.fork()
+    if not pid:
+        os.execv(sys.executable, [sys.executable, "-c", code])
+    seen = b""
+
+    def until(text):
+        nonlocal seen
+        end = time.time() + 10
+        while text not in seen:
+            assert time.time() < end, seen
+            if select.select([fd], [], [], 0.2)[0]:
+                seen += os.read(fd, 4096)
+    until(b"Loading")
+    os.write(fd, b"nn\r")      # too early: not shown, and no answer
+    until(b"Press y or n: ")
+    time.sleep(0.2)
+    os.write(fd, b"xy")      # x says nothing, y counts without Enter
+    until(b"SAID True")
+    assert b"nn" not in seen
+    os.close(fd)
+    os.waitpid(pid, 0)

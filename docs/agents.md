@@ -9,7 +9,7 @@ herdr-meta is made of parts that do not know each other. You can change one and 
 | Speech to text | Whisper, on an NVIDIA card or the processor | `speech_command`, any program |
 | Words while you speak | A small English model, else Whisper | `live = false` turns it off |
 | The microphone | `arecord`, `parecord`, `rec` or `ffmpeg`, whichever is there | `recorder`, any program |
-| The keys | F9 and Shift+F9 | herdr's settings |
+| The keys | F8, F9, F10 and Shift+F9 | herdr's settings |
 
 All settings are explained on [their own page](settings.md).
 

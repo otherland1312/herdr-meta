@@ -19,7 +19,7 @@ def report(s):
 
 
 def draw():
-    print("\x1b[2J\x1b[H\n" + "\n\n".join("  " + x for x in lines) + f"\n\n  {BOX}\n  ❯ \n  {BOX}", flush=True)
+    print("\x1b[2J\x1b[H\n" + "\n\n".join("  " + x for x in lines) + f"\n\n  {BOX}\n  ❯ \n  {BOX}\x1b[A\x1b[5G", end="", flush=True)      # the cursor waits in the input box
 
 
 def hook(**d):

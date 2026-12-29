@@ -1,5 +1,12 @@
 # Changes
 
+## 0.5.0, 29 December 2026
+
+- New: the F9 window shows who waits for you, each with its last question or sentence. Press its number to go there. This works without the voice too.
+- New: F8 and a name go to that session, tab or workspace, usually as soon as you have said it. A part of the name is enough, such as "punk" for "Vegapunk". You can also type it. Run the setup once to add the key.
+- Better: the speech recognition gets the names of your tabs and workspaces too, so it writes unusual names correctly more often.
+- Better: the setup shows that it is still loading, and one key answers its questions. Before, a key that was pressed too early spoiled the answer.
+
 ## 0.4.0, 29 December 2026
 
 - New: the installation is small. F10, the key to the next session that waits, works at once with about 1 MB. The setup asks if you want the voice too, and says how much it downloads.

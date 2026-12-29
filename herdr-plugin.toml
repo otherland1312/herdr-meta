@@ -1,6 +1,6 @@
 id = "herdr-meta"
 name = "Meta"
-version = "0.4.0"
+version = "0.5.0"
 min_herdr_version = "0.9.0"
 description = "Know which agent needs you, jump there with one key, and talk to all of them from one place"
 platforms = ["linux", "macos"]
@@ -17,6 +17,11 @@ command = ["bash", "bin/start", "--restore"]
 id = "talk"
 title = "Talk to meta"
 command = ["bash", "bin/popup", "talk"]
+
+[[actions]]
+id = "go"
+title = "Say or type a name and go there"
+command = ["bash", "bin/popup", "go"]
 
 [[actions]]
 id = "next"
@@ -40,6 +45,14 @@ placement = "popup"
 width = "70%"
 height = "50%"
 command = ["bash", "bin/talk"]
+
+[[panes]]
+id = "go"
+title = "Go to"
+placement = "popup"
+width = "60%"
+height = "50%"
+command = ["bash", "bin/go"]
 
 [[panes]]
 id = "open"

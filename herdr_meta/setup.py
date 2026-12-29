@@ -5,8 +5,11 @@ import importlib
 import os
 import subprocess
 import sys
+import termios
+import threading
 import time
 import tomllib
+import tty
 from pathlib import Path
 
 from . import quick
@@ -14,7 +17,8 @@ from .agents import of
 from .config import ROOT, config_file, herdr, home, settings
 from .ears import ON_PROCESSOR, Recording, engine, installed, recorder
 
-KEYS = {"talk": "f9", "next": "f10", "open": "shift+f9"}
+KEYS = {"go": "f8", "talk": "f9", "next": "f10", "open": "shift+f9"}
+SMALL = ("go", "talk", "next")      # useful without the voice too
 MARK = "# --- herdr-meta ---"
 
 
@@ -58,15 +62,51 @@ def line(ok, what, more=""):
     return ok
 
 
+def press(text, keys=""):
+    """Waits for one key, without Enter. Only these keys count, or any when there are none. What was typed before the question
+    is thrown away: it was no answer to it."""
+    if not sys.stdin.isatty():
+        return input(text).strip().lower()[:1]
+    print(text, end="", flush=True)
+    old = termios.tcgetattr(0)
+    try:
+        tty.setcbreak(0)
+        termios.tcflush(0, termios.TCIFLUSH)
+        while (k := os.read(0, 1).decode("latin-1").lower()) and keys and k not in keys:
+            pass
+    finally:
+        termios.tcsetattr(0, termios.TCSANOW, old)
+    print(k if k.isprintable() else "", flush=True)
+    return k
+
+
+def wait(text, work):
+    """Runs work and shows that it goes on. Without a window it only prints the text."""
+    if not sys.stdin.isatty():
+        print(f"  … {text}", flush=True)
+        return work()
+    t, began, i, old = threading.Thread(target=work, daemon=True), time.monotonic(), 0, termios.tcgetattr(0)
+    try:
+        tty.setcbreak(0)      # keys are not shown while nobody reads them
+        t.start()
+        while t.is_alive():
+            print(f"\r  {'⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏'[i % 10]} {text}  {time.monotonic() - began:.0f} s", end="", flush=True)
+            i += 1
+            t.join(0.1)
+    finally:
+        termios.tcsetattr(0, termios.TCSANOW, old)
+        print("\r\x1b[K", end="", flush=True)
+
+
 def yes(question):
-    return input(f"  {question} [y/N] ").strip().lower() == "y"
+    return press(f"  {question} Press y or n: ", "yn") == "y"
 
 
 def add_voice():
     """Installs the speech recognition, when the user wants it."""
     print("  Voice is not installed. With it you press F9 and talk to all your sessions through one.\n"
           "  It runs on this computer and needs about 1 GB, or 4.7 GB with an NVIDIA graphics card.\n"
-          "  F10, the key to the next session that waits, works without it.\n")
+          "  Without it F10 goes to the next session that waits, F9 shows all of them, and F8 finds one by its name.\n")
     if not yes("Add voice now?"):
         return False
     if subprocess.run(["bash", ROOT / "scripts" / "build.sh", "speech"]).returncode:
@@ -89,10 +129,8 @@ def check_voice(own):
         good &= line(level > 0, "Microphone", f"loudest {level * 100 // 32768} %" if level else "gives no sound")
     except RuntimeError as e:
         good = line(False, "Microphone", str(e))
-    if not own["speech_command"]:
-        print("  … Speech model. The first time it is downloaded, up to 2.2 GB", flush=True)
     ears = engine(own, download=True)
-    ears.load()
+    wait("Loading the speech model. The first time it is downloaded, up to 2.2 GB", ears.load)
     if ears.device == "cuda" and own["speech_model"] == "auto":      # for the day when the card is full
         from faster_whisper import download_model
         download_model(ON_PROCESSOR)
@@ -119,7 +157,7 @@ def main():
         good = check_voice(own)
     path = herdr_config()
     try:
-        addition = missing_keys(path.read_text() if path.exists() else "", tuple(KEYS) if voice else ("next",))
+        addition = missing_keys(path.read_text() if path.exists() else "", tuple(KEYS) if voice else SMALL)
         if not addition:
             line(True, "Keys", "are set")
         else:
@@ -136,12 +174,13 @@ def main():
     if not good:
         print("\n  Something is missing, see above.\n")
     elif voice:
-        print("\n  Ready. Press F9 in any pane and speak. F10 goes to the next session that waits.\n"
+        print("\n  Ready. Press F9 in any pane and speak. F10 goes to the next session that waits, F8 to one by its name.\n"
               "  At its first start the agent may ask if you trust the folder of meta. Open meta and answer once.\n")
     else:
-        print("\n  Ready. F10 goes to the next session that waits. For voice, run this setup again.\n")
+        print("\n  Ready. F10 goes to the next session that waits, F9 shows all of them, and F8 finds one by its name.\n"
+              "  For the voice run this setup again.\n")
     if sys.stdin.isatty():
-        input("  Enter: close ")
+        press("  Any key: close ")
     return not good
 
 

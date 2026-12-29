@@ -1,5 +1,5 @@
 """The window behind the hotkey: record, show the words, give them to meta, show the answer."""
-# Requirements: R-TALK-1, R-TALK-2, R-TALK-4, R-TALK-5, R-TALK-6, R-TALK-9, R-SES-4, R-SET-6
+# Requirements: R-TALK-1, R-TALK-2, R-TALK-4, R-TALK-5, R-TALK-6, R-TALK-9, R-SES-4, R-SES-5, R-SET-6
 import array
 import os
 import select
@@ -15,6 +15,7 @@ from . import setup
 from .agents import of
 from .config import NAME, herdr, home, meta_status, read_json, result, settings, state_file
 from .ears import LONGEST, RATE, Live, Recording, engine, installed, recorder
+from .glance import Glance
 from .quick import Quick
 from .sessions import go_on
 
@@ -30,7 +31,7 @@ class Closed(Exception):
 
 
 class NoVoice(Exception):
-    """The speech recognition is not installed."""
+    """The user wants to install the speech recognition."""
 
 
 def key(timeout):
@@ -80,10 +81,13 @@ def names():
     own = [line.strip() for line in lines if line.strip() and not line.startswith("#")]
     found = result("agent", "list") or {"agents": []}
     titles = [a.get("terminal_title_stripped") or "" for a in found["agents"] if a.get("name") != NAME]
-    return ", ".join(own + [n[:40] for n in titles if n and "--resume" not in n])
+    # the names that the user gave come first, because the model takes only so many words
+    given = [r.get("label") or "" for kind in ("tab", "workspace") for r in (result(kind, "list") or {}).get(f"{kind}s", [])]
+    more = [n[:40] for n in [*given, *titles] if n and not n.isdigit() and "--resume" not in n]
+    return ", ".join(dict.fromkeys(own + more))
 
 
-def listen(ears, quick, command, live_words):
+def listen(ears, quick, command, live_words, glance):
     """Records until Enter or F9. Gives the recording, and False when it ended in another way."""
     rec = Recording(command)
     live = Live(ears, rec.sound, quick)
@@ -94,10 +98,14 @@ def listen(ears, quick, command, live_words):
         while time.monotonic() - began < LONGEST and not rec.ended.is_set():
             level = max(map(abs, array.array("h", rec.sound()[-3200:])), default=0)
             size = os.get_terminal_size()
-            words = spoken(*live.text(), max(20, size.columns - 4), size.lines - 8)
+            width = max(20, size.columns - 4)
+            words = spoken(*live.text(), width, size.lines - 8)
             draw((RED + BOLD, f"● Listening  {int(time.monotonic() - began)}s"), (CYAN, "▮" * min(30, level // 500)), "",
-                 *(words or [("", "")]), "", (DIM, "Enter or F9: send    Esc: cancel"))
+                 *(words or [("", "")]), "", (DIM, "Enter or F9: send    Esc: cancel"),
+                 *glance.lines(width, size.lines - 7 - max(1, len(words))))
             k = key(0.1)
+            if glance.go(k):
+                raise Closed
             if k == "esc":
                 raise Closed
             if k == F9 or k in ENTER:
@@ -222,10 +230,27 @@ def confirmed(text):
     return k == F9 or k in ENTER
 
 
+def only_look(glance):
+    """Without the speech recognition the window shows who waits."""
+    while True:
+        size = os.get_terminal_size()
+        rows = glance.lines(max(20, size.columns - 4), size.lines - 4)
+        draw(*(rows or [(BOLD, "Looking at your sessions" if glance.rows is None else "Nothing is waiting for you.")]), "",
+             (DIM, "F10: next that waits    V: add the voice    Esc: close"))
+        k = key(0.2)
+        if k == "esc" or glance.go(k):
+            raise Closed
+        if k == F10:
+            herdr("notification", "show", NAME, "--body", go_on())
+            raise Closed
+        if k in ("v", "V"):
+            raise NoVoice
+
+
 def run():
-    own = settings()
+    own, glance = settings(), Glance()
     if not installed(own):
-        raise NoVoice
+        only_look(glance)
     command = recorder(own["recorder"])
     ears = engine(own, names())
     threading.Thread(target=ears.load, daemon=True).start()
@@ -236,7 +261,7 @@ def run():
         threading.Thread(target=warm, daemon=True).start()
     again = True
     while again:
-        live, sent = listen(ears, quick, command, own["live"])
+        live, sent = listen(ears, quick, command, own["live"], glance)
         settled = " ".join(live.text()).strip()
         text = spin(live.finish, "Writing down what you said", (DIM, settled))
         if not text:
@@ -250,6 +275,7 @@ def run():
 
 
 def main():
+    os.environ.pop("HERDR_PANE_ID", None)      # the pane below counts too
     old = termios.tcgetattr(0)
     try:
         tty.setcbreak(0)

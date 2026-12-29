@@ -1,7 +1,7 @@
-"""Makes docs/img/demo.gif. herdr, the window and the speech recognition are real. The sessions, their texts and the answers of
-meta are invented. The voice comes from espeak-ng, or from a folder with 0.wav and 1.wav. While meta works, the recording runs faster:
+"""Makes docs/img/demo.gif and docs/img/go.gif. herdr, the window and the speech recognition are real. The sessions, their texts and the answers of
+meta are invented. The voice comes from espeak-ng, or from a folder with 0.wav to 3.wav. While meta works, the recording runs faster:
 the real times are printed, and the text below the picture says that they are shortened.
-Usage: .venv/bin/python demo/record.py OUT.cast [FOLDER], then: agg OUT.cast demo.gif"""
+Usage: .venv/bin/python demo/record.py talk|go OUT.cast [FOLDER], then: agg OUT.cast demo.gif"""
 import fcntl
 import json
 import os
@@ -16,7 +16,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-COLS, ROWS, SESSION = 116, 32, "meta-demo"
+COLS, ROWS, SESSION = 116, 32, f"meta-demo-{os.getpid()}"
 PY = f"{ROOT}/.venv/bin/python"
 PANES = {
     "shop": ("idle", "\x1b[1m> make the prices bigger on a phone\x1b[0m", "● Done. Prices are 20 % larger below 480 pixels, and the tests pass."),
@@ -25,7 +25,7 @@ PANES = {
     "game": ("working", "✻ Building the second level…"),
     "meta": ("idle", "● Ready."),
 }
-SAY = ["We need a new feature in the shop. The articles should have a dark mode.", "Where am I needed?"]
+SAY = ["We need a new feature in the shop. The articles should have a dark mode.", "Where am I needed?", "thesis", "go to garden"]
 
 
 def faster(events, waits, seconds=1.5):
@@ -35,7 +35,7 @@ def faster(events, waits, seconds=1.5):
     return [[round(at(t), 3), kind, data] for t, kind, data in events]
 
 
-def main(out, voice=None):
+def main(scene, out, voice=None):
     with tempfile.TemporaryDirectory(prefix="hm-") as tmp:
         cache = os.environ.get("HF_HOME") or str(Path("~/.cache/huggingface").expanduser())
         env = {k: v for k, v in os.environ.items() if not k.startswith(("HERDR_", "CLAUDE", "XDG_"))} | {
@@ -54,7 +54,8 @@ def main(out, voice=None):
         (conf / "plugins/config/herdr-meta/config.toml").write_text(
             f'recorder = "sleep 0.8; ffmpeg -v error -re -i $(cat {tmp}/now) -ar 16000 -ac 1 -f s16le -; while :; do head -c 3200 /dev/zero; sleep 0.1; done"\nlanguage = "en"\n')
         (conf / "config.toml").write_text('onboarding = false\n[ui]\nagent_panel_sort = "priority"\n[[keys.command]]\nkey = "f9"\n'
-                                          'type = "plugin_action"\ncommand = "herdr-meta.talk"\n[[keys.command]]\nkey = "f10"\n'
+                                          'type = "plugin_action"\ncommand = "herdr-meta.talk"\n[[keys.command]]\nkey = "f8"\n'
+                                          'type = "plugin_action"\ncommand = "herdr-meta.go"\n[[keys.command]]\nkey = "f10"\n'
                                           'type = "plugin_action"\ncommand = "herdr-meta.next"\n[ui.toast]\ndelivery = "herdr"\n')
 
         def herdr(*a):
@@ -66,27 +67,54 @@ def main(out, voice=None):
             os.chdir(tmp)
             os.execvpe("herdr", ["herdr", "--session", SESSION], env)
         fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", ROWS, COLS, 0, 0))
-        events, waits, t0, recording, seen = [], [], [0.0], [False], [""]
+        events, waits, t0, recording = [], [], [0.0], [False]
 
-        def play(seconds=0.0, until=None):
-            end = time.time() + (seconds if until is None else 40)
-            while time.time() < end and (until is None or until not in seen[0]):
+        def play(seconds):
+            end = time.time() + seconds
+            while time.time() < end:
                 if select.select([fd], [], [], 0.02)[0]:
                     data = os.read(fd, 65536).decode("utf-8", "replace")
-                    seen[0] += data
                     if recording[0]:
                         events.append([round(time.time() - t0[0], 3), "o", data])
-            assert until is None or until in seen[0], f"{until} did not come: {seen[0][-800:]}"
 
-        def wait(until):
-            start = time.time() - t0[0]
+        def wait():
+            """Until the answer is there."""
+            start = time.time()
             press(b"\r")
-            play(until=until)
-            waits.append((start, time.time() - t0[0]))
+            while not any(f.stat().st_mtime > start for f in Path(tmp, "meta/state").glob("reply-*.json")):
+                play(0.05)
+                assert time.time() - start < 40, "no answer"
+            play(0.3)
+            waits.append((start - t0[0], time.time() - t0[0]))
 
         def press(k):
-            seen[0] = ""
             os.write(fd, k)
+        def say(number, key):
+            Path(tmp, "now").write_text(f"{tmp}/{number}.wav")
+            press(key)
+
+        def talk():
+            say(0, b"\x1b[20~")
+            play(5.4)
+            wait()
+            play(2.5)
+            say(1, b"\x1b[20~")
+            play(2.5)
+            wait()
+            play(3)
+            for _ in range(2):      # through the two that wait
+                press(b"\x1b[21~")
+                play(2)
+
+        def go():      # nothing is shortened here
+            for number, name in ((2, "thesis"), (3, "garden")):
+                play(0.6)
+                say(number, b"\x1b[19~")
+                began = time.time()
+                while not herdr("agent", "get", name)["agent"]["focused"]:
+                    play(0.05)
+                    assert time.time() - began < 15, f"did not go to {name}"
+                play(1.6)
         try:
             play(2)
             herdr("plugin", "link", str(ROOT))
@@ -107,27 +135,15 @@ def main(out, voice=None):
             play(0.2)
             fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", ROWS, COLS, 0, 0))
             play(0.6)
-            Path(tmp, "now").write_text(f"{tmp}/0.wav")
-            press(b"\x1b[20~")
-            play(5.4)
-            wait("starting on it")
-            play(2.5)
-            Path(tmp, "now").write_text(f"{tmp}/1.wav")
-            press(b"\x1b[20~")
-            play(2.5)
-            wait("old photos")
-            play(3)
-            for _ in range(2):      # through the two that wait
-                press(b"\x1b[21~")
-                play(2)
+            {"talk": talk, "go": go}[scene]()
         finally:
             herdr("session", "stop", SESSION)
             os.close(fd)
             os.waitpid(pid, 0)
-        with open(out, "w") as f:
-            print(json.dumps({"version": 2, "width": COLS, "height": ROWS}), file=f)
-            for e in faster(events, waits):
-                print(json.dumps(e), file=f)
+            with open(out, "w") as f:      # also after an error, to see what happened
+                print(json.dumps({"version": 2, "width": COLS, "height": ROWS}), file=f)
+                for e in faster(events, waits):
+                    print(json.dumps(e), file=f)
     print("real waits:", *(f"{b - a:.1f} s" for a, b in waits))
 
 

@@ -3,8 +3,8 @@
 **Know which agent needs you, jump there with one key, and talk to all of them from one place. A plugin for [herdr](https://herdr.dev), with speech recognition on your own computer.**
 
 [![Tests](../../actions/workflows/tests.yml/badge.svg)](../../actions/workflows/tests.yml)
-[![Release](https://img.shields.io/github/v/release/otherland1312/herdr-meta)](../../releases)
-[![Requirements](../../actions/workflows/requirements.yml/badge.svg)](https://otherland1312.github.io/herdr-meta/requirements/)
+[![Release](https://img.shields.io/github/v/release/otherland223/herdr-meta)](../../releases)
+[![Requirements](../../actions/workflows/requirements.yml/badge.svg)](https://otherland223.github.io/herdr-meta/requirements/)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
 <p align="center">
@@ -13,13 +13,20 @@
 
 <sub>Recorded in a real herdr with the real window and speech recognition. The sessions, their texts and the answers are invented, the voice comes from a file, and the waits are shortened. In daily use an answer takes several seconds.</sub>
 
-- **Where am I needed?** Ask, and get the sessions that wait for you, with what each one needs. Open questions come first, then finished work.
-- **One key to the next one:** <kbd>F10</kbd> takes you to the next session that waits, until you have seen them all. It works at once, without the voice and without an agent of its own.
-- **Say it once:** press <kbd>F9</kbd> and speak. A permanent session called *meta* finds the right session and puts your message in. When it is not sure, it asks you.
+- **Who waits:** <kbd>F9</kbd> shows the sessions that wait for you, each with its last question. Press its number to go there.
+- **One key to the next one:** <kbd>F10</kbd> takes you to the next session that waits, until you have seen them all.
+- **Say a name, be there:** <kbd>F8</kbd> and "newsroom" bring you to that session. A part of the name is enough, and you can type it too.
+- **Say it once:** speak into the <kbd>F9</kbd> window. A permanent session called *meta* finds the right session and puts your message in. When it is not sure, it asks you.
 - **Show me:** ask for a session, a file, a picture, a web page or a table, and it is on your screen.
 - **Private speech:** your voice becomes text on your own computer, and the words appear while you speak.
 - **Careful:** it is built never to answer a session's question for you. In Claude Code it also never writes into text you have not sent.
 - **Modular:** the agent, the speech recognition, the microphone and the keys can each be changed without touching the rest.
+
+<p align="center">
+<img src="docs/img/go.gif" width="900" alt="The key F8 opens a small window with the names of all sessions. The word thesis is spoken, and the session thesis is in front. Then F8 again and the words go to garden, and the session garden is in front.">
+</p>
+
+<sub><kbd>F8</kbd> at its real speed, nothing is shortened. The voice comes from a file here too.</sub>
 
 [Install](#install) · [Use](#use) · [The problem](#the-problem) · [The idea](#the-idea) · [Make it yours](#make-it-yours) · [How it works](#how-it-works) · [Privacy and safety](#privacy-and-safety) · [Limits](#limits) · [Help](docs/help.md)
 
@@ -28,11 +35,11 @@
 You need Linux or a Mac, herdr 0.9 or newer, and [uv](https://docs.astral.sh/uv/getting-started/installation/). Run both lines inside herdr:
 
 ```bash
-herdr plugin install otherland1312/herdr-meta
+herdr plugin install otherland223/herdr-meta
 herdr plugin action invoke herdr-meta.setup
 ```
 
-The first line installs only what <kbd>F10</kbd> needs: about 1 MB, and Python when yours is older than 3.11. The setup asks if you want the voice too, and offers to add the keys. It shows the lines first, asks, and keeps a copy of your settings.
+The first line installs what works without the voice, <kbd>F8</kbd>, <kbd>F9</kbd> as a list and <kbd>F10</kbd>: about 1 MB, and Python when yours is older than 3.11. The setup asks if you want the voice too, and offers to add the keys. It shows the lines first, asks, and keeps a copy of your settings.
 
 **With the voice** you also need an agent such as [Claude Code](https://code.claude.com), and one program that records: `arecord` (package alsa-utils), `parecord` (pulseaudio-utils), `rec` (sox) or `ffmpeg`. It downloads about 1 GB, or 4.7 GB with an NVIDIA graphics card, because the speech recognition runs on your own computer. The card makes it faster and is not required. You can add the voice later: run the setup again.
 
@@ -44,6 +51,11 @@ At the first start the agent may ask if you trust the folder of meta. Press <kbd
 In `~/.config/herdr/config.toml`, then `herdr config check` and `herdr server reload-config`:
 
 ```toml
+[[keys.command]]
+key = "f8"
+type = "plugin_action"
+command = "herdr-meta.go"
+
 [[keys.command]]
 key = "f9"
 type = "plugin_action"
@@ -67,7 +79,8 @@ In the window itself, Enter and F9 send, whatever key you choose here.
 
 | Key | What it does |
 |---|---|
-| <kbd>F9</kbd> | Opens the window and listens. <kbd>F9</kbd> or <kbd>Enter</kbd> sends, <kbd>Esc</kbd> cancels. |
+| <kbd>F8</kbd> | Say or type the name of a session, tab or workspace, or a part of it. As soon as one name fits, you are there. When several fit, choose with the arrows and <kbd>Enter</kbd>. |
+| <kbd>F9</kbd> | Opens the window and listens. <kbd>F9</kbd> or <kbd>Enter</kbd> sends, <kbd>Esc</kbd> cancels. Below your words stand those that wait for you: <kbd>1</kbd> to <kbd>5</kbd> go there. |
 | <kbd>Esc</kbd> while meta works | Closes the window. The answer comes as a notification, when herdr shows them: `delivery = "herdr"` under `[ui.toast]`. It also stands in meta. |
 | <kbd>F9</kbd> after an answer | Listens again. <kbd>O</kbd> opens meta, any other key closes the window. |
 | <kbd>F10</kbd> | Goes to the next session that waits for you. First those that ask something, then those that are finished, the longest wait first. An answered one drops out, a skipped one comes again at the end. |
@@ -125,7 +138,7 @@ The parts do not know each other. You can change one and leave the rest.
 | Run meta in another agent than Claude Code | `agent = "opencode"`, or any other that herdr can start | No |
 | Send messages to other agents | Nothing to do. Every agent that herdr knows can get them. | No |
 | Send with the message system of the agent instead of typing | `delivery = "message"`, for Claude Code and OpenCode | No |
-| Use only <kbd>F10</kbd>, without the voice | Answer "n" when the setup asks | No |
+| Use it without the voice | Answer "n" when the setup asks. <kbd>F8</kbd>, the list in <kbd>F9</kbd> and <kbd>F10</kbd> still work. | No |
 | Use it without a graphics card | Nothing to do. It chooses a smaller speech model. | No |
 | Use another speech recognition, for example whisper.cpp or a service | `speech_command`, any program that prints the text of a WAV file | No |
 | Use another microphone or recorder | `recorder`, any program that writes sound to its output | No |
@@ -146,6 +159,7 @@ The parts do not know each other. You can change one and leave the rest.
 - **It has a few commands of its own:** list the sessions, read one, send a message, show something, go to the next one that waits, look at the memory and load of the computer. It gets the state of a session from herdr, and the conversation from the files of Claude Code or from the screen of any other agent, fresh for each request.
 - **The checks before sending are code, not a request to the model.** After sending, the program looks into the conversation to see if the message arrived.
 - **Two speech models:** a small one from NVIDIA shows each English word at once, also without a graphics card. The text that is sent comes from [Whisper](https://github.com/SYSTRAN/faster-whisper), which hears better and writes full stops. In other languages Whisper shows the words too, in groups and about two to four seconds later.
+- **The keys for looking and going ask no model.** The list and the names come from herdr and from the conversations on your computer. The last question is a copy, not a summary.
 - **What it costs:** each request uses some of your plan or your API credit, like any message to that agent. While you do not talk to meta it uses nothing.
 
 ## Privacy and safety
@@ -163,6 +177,7 @@ The parts do not know each other. You can change one and leave the rest.
 ## Limits
 
 - **In daily use only on Linux with Claude Code.** For other agents and for the Mac there are automatic tests, but nobody has worked with them yet. Reports are welcome.
+- <kbd>F8</kbd> hears English names at once. In other languages, and with your own speech recognition, it is slower. When the quick recognition finds nothing, the larger one listens again and knows your names. Short or invented names such as "n8n" or "herdr" are still better typed.
 - It is tested with herdr 0.9.5, and only in the terminal version of herdr.
 - With typing, your unsent text is protected in Claude Code sessions only. In other agents the program cannot see it.
 - Pictures and web pages open on the computer where herdr runs, not on the other end of an SSH connection.
@@ -177,6 +192,6 @@ The [list of changes](CHANGELOG.md) says what is new. Each version is a [release
 
 ## How it was made
 
-Written with Claude Code (Claude Opus), from the wishes and decisions of one person who uses it every day. The tests run on every change. Every requirement has a test case with its steps, and is linked to its code and its tests on [the requirements page](https://otherland1312.github.io/herdr-meta/requirements/).
+Written with Claude Code (Claude Opus), from the wishes and decisions of one person who uses it every day. The tests run on every change. Every requirement has a test case with its steps, and is linked to its code and its tests on [the requirements page](https://otherland223.github.io/herdr-meta/requirements/).
 
 [MIT](LICENSE). Not connected with herdr or Anthropic.

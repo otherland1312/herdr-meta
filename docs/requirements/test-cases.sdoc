@@ -288,6 +288,48 @@ RELATIONS:
 - TYPE: Parent
   VALUE: R-SES-4
 
+[TEST_CASE]
+UID: TC-SES-5
+TITLE: Who waits
+KIND: Automated
+GIVEN: >>>
+One session asks if it may run a command, one is finished with a question, one works.
+<<<
+STEPS: >>>
+1. Open the window for speaking.
+2. Press 1.
+3. In another run let nine sessions wait and make the window small.
+<<<
+EXPECTED: >>>
+The recording runs, and the list shows the two that wait: first the command, then the question. The key 1 goes to the first one and nothing is sent. In the small window the list gets shorter and says how many are missing.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-SES-5
+
+[TEST_CASE]
+UID: TC-SES-6
+TITLE: To a session by its name
+KIND: Automated
+GIVEN: >>>
+Several sessions, a tab and a workspace have names. Two names share a word.
+<<<
+STEPS: >>>
+1. Press the key and say a name.
+2. Say a name that the speech recognition writes wrongly, for example "killer" for "KELLER".
+3. Say only a part of a name, for example "punk" for "Vegapunk".
+4. Say a name that only the slower speech recognition knows, because it gets the list of names.
+5. Say only the word that two names share.
+6. Say something else.
+7. Without the voice type the beginning of a name and press Enter.
+<<<
+EXPECTED: >>>
+1 to 4 and 7 go to the right place. 5 and 6 go nowhere. Nothing is written into any session.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-SES-6
+
 [[/SECTION]]
 
 [[SECTION]]
@@ -707,7 +749,7 @@ STEPS: >>>
 4. Update the plugin after a yes.
 <<<
 EXPECTED: >>>
-F10 works without the speech recognition. F9 asks if the voice is wanted and names the size. After no only the key F10 is offered. After yes the speech recognition is installed and all keys are offered. The update keeps it.
+F10 works without the speech recognition. F9 shows who waits and offers the voice. The setup names the size. After no the keys F8, F9 and F10 are offered. After yes the speech recognition is installed and all keys are offered. The update keeps it.
 <<<
 RELATIONS:
 - TYPE: Parent

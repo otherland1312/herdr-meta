@@ -48,6 +48,23 @@ def through_the_open_ones(herdr, f10):
     print("ok    F10 goes through five open questions, and the skipped ones come again")
 
 
+def by_name(herdr, press):
+    """Test case TC-SES-6, typed: F8 and a name go to that session."""
+    began = time.time()
+    press(b"\x1b[19~")
+    time.sleep(1.5)
+    press(b"three")
+    time.sleep(0.5)
+    press(b"\r")
+    for _ in range(50):
+        time.sleep(0.1)
+        front = [w["label"] for w in json.loads(herdr("workspace", "list"))["result"]["workspaces"] if w["focused"]]
+        if front == ["three"]:
+            print("ok    F8 and a name go to that session")
+            return
+    raise AssertionError(f"F8 went to {front} after {time.time() - began:.0f} s")
+
+
 def main():
     with tempfile.TemporaryDirectory(prefix="hm-", ignore_cleanup_errors=True) as tmp:
         env = {k: v for k, v in os.environ.items() if not k.startswith(("HERDR_", "CLAUDE", "XDG_"))} | {
@@ -57,7 +74,8 @@ def main():
         plugin.mkdir(parents=True)
         (conf / "config.toml").write_text('onboarding = false\n[[keys.command]]\nkey = "f9"\ntype = "plugin_action"\n'
                                           'command = "herdr-meta.talk"\n[[keys.command]]\nkey = "f10"\ntype = "plugin_action"\n'
-                                          'command = "herdr-meta.next"\n')
+                                          'command = "herdr-meta.next"\n[[keys.command]]\nkey = "f8"\ntype = "plugin_action"\n'
+                                          'command = "herdr-meta.go"\n')
         (plugin / "config.toml").write_text('recorder = "while :; do head -c 3200 /dev/zero; sleep 0.1; done"\n'
                                             'speech_model = "/not/there"\n')
 
@@ -89,7 +107,7 @@ def main():
             os.write(fd, b"\x1b[20~")      # F9
             if subprocess.run([ROOT / ".venv/bin/python", "-c", "import faster_whisper"], capture_output=True).returncode:
                 until(b"voice")      # herdr does not draw spaces
-                print("ok    small installation: F9 asks if you want the voice")
+                print("ok    small installation: F9 offers the voice")
                 os.write(fd, b"\x03")
             else:
                 until(b"Listening")
@@ -97,6 +115,7 @@ def main():
                 os.write(fd, b"\x1b")
             time.sleep(2)      # until the window is closed, it gets the keys
             through_the_open_ones(herdr, lambda: os.write(fd, b"\x1b[21~"))
+            by_name(herdr, lambda k: os.write(fd, k))
             seen = b""
             page = Path(tmp, "page.md")
             page.write_text("HelloFromTheFile")      # one word: herdr does not draw spaces
