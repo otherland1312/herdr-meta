@@ -224,3 +224,14 @@ def test_nothing_is_written_while_going_through(herdr, waiting):  # R-SES-4, R-S
     for _ in range(8):
         sessions.go_on()
     assert {tuple(c[:2]) for c in herdr.calls()} == {("agent", "list"), ("agent", "focus")}
+
+
+def test_a_name_that_is_a_title_and_a_tab_is_refused(herdr):  # R-SEND-1
+    herdr.add("w1:p1", "Fix login bug", tab_id="w1:t1")
+    herdr.add("w2:p1", "shop", tab_id="w2:t1")
+    herdr.state["tabs"] = [{"tab_id": "w1:t1", "label": "Shop"}, {"tab_id": "w2:t1", "label": "old things"}]
+    herdr.save()
+    assert "2 sessions match" in refused("send", "shop", "hello")
+    assert not prompts(herdr)
+    sessions.main(["send", "old things", "hello"])
+    assert len(prompts(herdr)) == 1

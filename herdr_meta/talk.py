@@ -1,12 +1,13 @@
 """The window behind the hotkey: record, show the words, give them to meta, show the answer."""
 # Requirements: R-TALK-1, R-TALK-2, R-TALK-4, R-TALK-5, R-TALK-6, R-TALK-9, R-SES-4, R-SES-5, R-SET-6
 import array
+import codecs
 import os
+import re
 import select
 import subprocess
 import sys
 import termios
-import textwrap
 import threading
 import time
 import tty
@@ -18,6 +19,7 @@ from .ears import LONGEST, RATE, Live, Recording, engine, installed, recorder
 from .glance import Glance
 from .quick import Quick
 from .sessions import go_on
+from .width import wrap
 
 SPIN = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
 BOLD, DIM, RED, CYAN, GREEN, YELLOW, END = "\x1b[1m", "\x1b[2m", "\x1b[31m", "\x1b[36m", "\x1b[32m", "\x1b[33m", "\x1b[0m"
@@ -34,19 +36,22 @@ class NoVoice(Exception):
     """The user wants to install the speech recognition."""
 
 
+typed, decode = [], codecs.getincrementaldecoder("utf-8")("replace").decode
+
+
 def key(timeout):
-    if select.select([0], [], [], timeout)[0]:
-        k = os.read(0, 64)
-        if not k or k in (b"\x1b", b"\x03"):
-            return "esc"
-        return k.decode("utf-8", "replace")
-    return None
+    """The next key. Several can arrive at once, for example over SSH or when somebody types fast."""
+    if not typed and select.select([0], [], [], timeout)[0]:
+        got = os.read(0, 1024)
+        typed.extend(re.findall(r"\x1b\[[0-9;?]*[ -/]*[@-~]|\x1bO.|.", decode(got), re.S) if got else ["\x1b"])
+    k = typed.pop(0) if typed else None
+    return "esc" if k in ("\x1b", "\x03") else k
 
 
 def spoken(settled, open_words, width, height):
     """The words so far: settled ones bright, the others dim. Of a long text the end."""
     n, out = len(settled.split()), []
-    for line in textwrap.wrap(f"{settled} {open_words}".strip(), width)[-height:] if height > 0 else []:
+    for line in wrap(f"{settled} {open_words}".strip(), width)[-height:] if height > 0 else []:
         out.append(line)
     skipped = len(f"{settled} {open_words}".split()) - sum(len(line.split()) for line in out)
     n = max(0, n - skipped)
@@ -60,16 +65,21 @@ def spoken(settled, open_words, width, height):
 
 
 def draw(*lines):
-    """Each line is (style, text), or a ready line."""
+    """Each line is (style, text), or a ready line. The last one names the keys, so it always stays."""
     size = os.get_terminal_size()
-    width, out = max(20, size.columns - 4), []
+    width, out, last = max(20, size.columns - 4), [], 0
     for line in lines:
+        last = len(out)
         if isinstance(line, str):
             out.append("  " + line)
             continue
         for part in line[1].split("\n"):
-            out += [f"  {line[0]}{x}{END}" for x in textwrap.wrap(part, width) or [""]]
-    out = [*("", *out)[: size.lines - 1]]
+            out += [f"  {line[0]}{x}{END}" for x in wrap(part, width) or [""]]
+    room = max(1, size.lines - 2)
+    if len(out) > room:
+        end = out[last:][:room]
+        out = [*out[: max(0, room - len(end) - 1)], f"  {DIM}…{END}", *end][-room:]
+    out = ["", *out]
     sys.stdout.write("\x1b[H" + "\r\n".join(x + "\x1b[K" for x in out) + "\x1b[J")
     sys.stdout.flush()
 

@@ -143,6 +143,33 @@ def test_the_whole_setup(herdr, monkeypatch, capsys, answer, keys):  # R-SET-4, 
     assert len(tomllib.loads(own.read_text()).get("keys", {}).get("command", [])) == keys
 
 
+@pytest.mark.parametrize("text, says", [("", "cannot be changed"), ("[keys\n", "Choose other keys by hand")])
+def test_a_file_that_cannot_be_changed_or_read_is_explained(herdr, monkeypatch, capsys, text, says):  # R-SET-4
+    folder = herdr.folder / "system"
+    folder.mkdir()
+    (folder / "config.toml").write_text(text)
+    monkeypatch.setenv("HERDR_CONFIG_PATH", str(folder / "config.toml"))
+    monkeypatch.setattr(setup, "installed", lambda own: True)
+    monkeypatch.setattr(setup, "check_voice", lambda own: True)
+    monkeypatch.setattr("builtins.input", lambda _: "y")
+    folder.chmod(0o555)
+    try:
+        assert setup.main()
+    finally:
+        folder.chmod(0o755)
+    assert says in capsys.readouterr().out
+    assert (folder / "config.toml").read_text() == text
+
+
+def test_an_own_recognition_needs_no_other_model(herdr, monkeypatch, capsys):  # R-SET-6, R-MOD-3
+    config.config_file().parent.mkdir()
+    config.config_file().write_text('recorder = "yes"\nspeech_command = "true"\n')
+    monkeypatch.setattr(setup.importlib.util, "find_spec", lambda name: None)
+    monkeypatch.setattr(setup.quick, "download", lambda: pytest.fail("downloaded"))
+    setup.check_voice(config.settings())
+    assert "Live words" not in capsys.readouterr().out
+
+
 @pytest.mark.parametrize("answers, code, keys, says", [
     ("ny", 0, {"f8", "f9", "f10"}, "Ready. F10 goes"),
     ("yy", 0, {"f8", "f9", "f10", "shift+f9"}, "Press F9"),

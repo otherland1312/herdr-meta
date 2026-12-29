@@ -1,12 +1,12 @@
 """Who waits for the user, with the last question or sentence of each. No model is asked, so it is there at once."""
 # Requirements: R-SES-5
 import re
-import textwrap
 import threading
 
 from .agents.other import Other
 from .config import herdr
 from .sessions import agents, fmt, waiting
+from .width import columns, cut, pad, wrap
 
 MOST = 5
 RED, GREEN, BOLD, DIM, END = "\x1b[31m", "\x1b[32m", "\x1b[1m", "\x1b[2m", "\x1b[0m"
@@ -55,7 +55,11 @@ class Glance:
 
     def _run(self):
         while not self.stop.is_set():
-            rows = waiting(agents())
+            try:
+                rows = waiting(agents())
+            except (Exception, SystemExit):      # herdr does not answer. The next try comes soon
+                self.stop.wait(1)
+                continue
             for a in rows[:MOST]:
                 a["title"] = a["own"] or a["title"]
                 try:
@@ -72,20 +76,20 @@ class Glance:
             return []
         more = len(self.rows) - len(rows)
         each = 2 if 2 * len(rows) + 3 <= room else 1
-        name = min(24, max(len(a["title"]) for a in rows))
+        name = min(24, max(columns(a["title"]) for a in rows))
         keys = "1" if len(rows) == 1 else f"1 to {len(rows)}"
         out = [DIM + "─" * width + END, f"{BOLD}Waiting for you{END}{DIM}   {keys}: go there{END}"]
         times = any(a["age"] is not None for a in rows)
         for i, a in enumerate(rows, 1):
             sign = f"{RED}●{END}" if a["agent_status"] == "blocked" else f"{GREEN}✓{END}"
-            title = a["title"] if len(a["title"]) <= name else a["title"][: name - 1] + "…"
+            title = pad(cut(a["title"], name), name)
             wait = fmt(a["age"]) if a["age"] is not None else ""
             space = max(10, width - name - (14 if times else 6))
             said = a["words"]
-            if len(said) > space * each:      # then the question itself is more useful than the sentence before it
+            if columns(said) > space * each:      # then the question itself is more useful than the sentence before it
                 said = re.split(r"(?<=[.!?…])\s+", said)[-1]
-            words = textwrap.wrap(said, space, max_lines=each, placeholder=" …") or [""]
-            out.append(f"{i} {sign} {title:{name}}  {words[0]:{space}} {DIM}{wait:>7}{END}")
+            words = wrap(said, space, max_lines=each, placeholder=" …") or [""]
+            out.append(f"{i} {sign} {title}  {pad(words[0], space)} {DIM}{wait:>7}{END}")
             out += [" " * (name + 6) + w for w in words[1:]]
         return out + ([f"{DIM}+{more} more{END}"] if more > 0 else [])
 

@@ -202,3 +202,16 @@ def test_own_words_come_before_the_titles(herdr):  # R-TALK-9
 def test_only_unsettled_words_are_dim():  # R-TALK-2
     assert spoken("one two", "three", 40, 3) == ["one two \x1b[2mthree\x1b[0m"]
     assert spoken("one two three four", "five", 9, 2)[-1].endswith("\x1b[2mfive\x1b[0m")
+
+
+def test_a_long_answer_keeps_the_line_with_the_keys(herdr, window):  # R-TALK-5
+    herdr.state["answer"] = "\n".join(f"line {i}" for i in range(40))
+    herdr.save()
+    w = window()
+    w.until("we have to put")
+    w.press("\r")
+    w.until("line 5")
+    w.until("o: meta")
+    assert "…" in w.seen
+    w.press("x")
+    assert w.closed()

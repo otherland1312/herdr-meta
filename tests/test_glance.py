@@ -1,11 +1,12 @@
 """The list of those that wait, and the way to a session by its name."""
 import os
+import sys
 import time
 
 import pytest
 from test_talk import Window, window  # noqa: F401  the window in a real terminal
 
-from herdr_meta import glance, go
+from herdr_meta import glance, go, width
 
 DIALOG = """● I need the packages first.
 ──────────────────────────────
@@ -153,6 +154,69 @@ go.main()"""))
         'while :; do head -c 3200 /dev/zero; sleep 0.1; done"\n')
     assert Go("completely different").closed()
     assert went(herdr) == [["agent", "focus", "w2:p1"]]
+
+
+def test_it_waits_while_the_user_still_speaks(herdr, sessions, monkeypatch):  # R-SES-6
+    herdr.add("w5:p1", "shop backend", "idle", tab_id="w5:t1")
+    slowly = GO.replace("{words!r}.split() if len(pcm) > 12000 else []", "{words!r}.split()[:len(pcm) // 20000]")
+    monkeypatch.setattr("test_glance.GO", slowly)
+    (herdr.folder / "config" / "config.toml").write_text(      # two seconds of sound, the second word after 0.6 s
+        'recorder = "for i in $(seq 18); do head -c 3200 /dev/urandom; sleep 0.1; done; '
+        'while :; do head -c 3200 /dev/zero; sleep 0.1; done"\n')
+    assert Go("shop backend").closed()
+    assert went(herdr) == [["agent", "focus", "w5:p1"]]
+
+
+def test_without_the_quick_model_the_other_recognition_is_used(herdr, sessions, monkeypatch):  # R-SES-6, R-MOD-3
+    monkeypatch.setattr("test_glance.GO", GO.replace("self.model = True", "self.model = None"))
+    stt = herdr.folder / "stt"
+    stt.write_text("#!/bin/sh\necho thesis\n")
+    stt.chmod(0o755)
+    with open(herdr.folder / "config" / "config.toml", "a") as f:
+        f.write(f'speech_command = "{stt}"\n')
+    w = Go()
+    w.until("shop")
+    time.sleep(0.5)
+    w.press("\r")
+    assert w.closed()
+    assert went(herdr) == [["agent", "focus", "w3:p1"]]
+
+
+def test_a_dead_microphone_is_named(herdr, sessions):  # R-SES-6
+    (herdr.folder / "config" / "config.toml").write_text('recorder = "exit 1"\n')
+    w = Go()
+    w.until("Type a name. The microphone gives no sound.")
+    w.press("the\r")      # several keys at once, as over SSH
+    assert w.closed()
+    assert went(herdr) == [["agent", "focus", "w3:p1"]]
+
+
+def test_the_list_comes_back_when_herdr_was_away(herdr, monkeypatch):  # R-SES-5
+    real, away = glance.agents, [True]
+    monkeypatch.setattr(glance, "agents", lambda: sys.exit("herdr does not answer") if away[0] else real())
+    herdr.add("w1:p1", "shop", "done", [("assistant", "The page is ready.")])
+    g = glance.Glance()
+    time.sleep(0.2)
+    assert g.rows is None
+    away[0] = False
+    for _ in range(40):
+        time.sleep(0.05)
+        if g.rows:
+            break
+    g.stop.set()
+    assert [a["title"] for a in g.rows] == ["shop"]
+
+
+@pytest.mark.parametrize("words, title", [
+    ("küc", "Ku\u0308che"), ("grosse", "Größe"), ("हिन्दी", "हिन्दी"), ("東京", "東京プロジェクト")])
+def test_names_in_other_letters(words, title):  # R-SES-6
+    assert go.sure(go.ranked(words, [{"title": title}, {"title": "shop"}], False))
+
+
+def test_wide_letters_take_two_columns():  # R-SES-5
+    assert width.columns("東京") == 4 and width.cut("東京プロジェクト", 9) == "東京プロ…"
+    assert all(width.columns(x) <= 11 for x in width.wrap("東京プロジェクト abc", 11))
+    assert width.columns(width.pad("東京", 7)) == 7 and width.cut("shop", 4) == "shop"
 
 
 def test_type_a_name_without_the_voice(herdr, sessions):  # R-SES-6

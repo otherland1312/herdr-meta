@@ -83,7 +83,7 @@ In the window itself, Enter and F9 send, whatever key you choose here.
 | <kbd>F9</kbd> | Opens the window and listens. <kbd>F9</kbd> or <kbd>Enter</kbd> sends, <kbd>Esc</kbd> cancels. Below your words stand those that wait for you: <kbd>1</kbd> to <kbd>5</kbd> go there. |
 | <kbd>Esc</kbd> while meta works | Closes the window. The answer comes as a notification, when herdr shows them: `delivery = "herdr"` under `[ui.toast]`. It also stands in meta. |
 | <kbd>F9</kbd> after an answer | Listens again. <kbd>O</kbd> opens meta, any other key closes the window. |
-| <kbd>F10</kbd> | Goes to the next session that waits for you. First those that ask something, then those that are finished, the longest wait first. An answered one drops out, a skipped one comes again at the end. |
+| <kbd>F10</kbd> | Goes to the next session that waits for you. First those that ask something, then those that are finished, the longest wait first. An answered one drops out, and a question that you skip comes again at the end. A finished one counts as seen when you have looked at it. |
 | <kbd>Shift</kbd>+<kbd>F9</kbd> | Opens meta itself in a floating pane, to type or to read. <kbd>Ctrl</kbd>+<kbd>B</kbd>, then <kbd>Q</kbd> closes it, and meta stays. |
 
 A recording ends after five minutes. Then the window asks before it sends.

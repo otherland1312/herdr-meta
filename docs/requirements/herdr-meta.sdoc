@@ -370,7 +370,7 @@ PRIORITY: Must
 RELEASE: 0.2
 TITLE: Through the open sessions
 STATEMENT: >>>
-A key, or the wish to meta, shall show the next session that waits for the user: first those that ask something, then those that are finished, the longest wait first. An answered session shall drop out. A skipped one shall come again only after all others were shown, except when it asks something new. The user shall see how many are left.
+A key, or the wish to meta, shall show the next session that waits for the user: first those that ask something, then those that are finished, the longest wait first. An answered session shall drop out. A skipped question shall come again only after all others were shown, except when it asks something new. A finished session counts as seen when the user has looked at it. The user shall see how many are left.
 <<<
 VERIFICATION: Test, also in a real herdr
 RELATIONS:
@@ -512,7 +512,7 @@ PRIORITY: Must
 RELEASE: 0.1
 TITLE: A clear target
 STATEMENT: >>>
-A message shall need exactly one matching session, and shall not begin like a command.
+A message shall need exactly one session whose title or tab has the name, and shall not begin like a command.
 <<<
 VERIFICATION: Test
 RELATIONS:

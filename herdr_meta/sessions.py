@@ -18,6 +18,7 @@ import json
 import os
 import sys
 import time
+import unicodedata
 from collections import Counter
 from pathlib import Path
 
@@ -67,12 +68,17 @@ def agents(names=True):
     return rows
 
 
+def plain(text):
+    """For comparing: small letters, and ü is always one character. File names on a Mac have two."""
+    return unicodedata.normalize("NFC", text).casefold()
+
+
 def find(target, rows, exact=False):
-    hit = [a for a in rows if a["pane_id"] == target]
-    hit = hit or [a for a in rows if a["title"].lower() == target.lower()]
-    hit = hit or [a for a in rows if a["own"].lower() == target.lower()]
+    hit, low = [a for a in rows if a["pane_id"] == target], plain(target)
+    # title and tab in one step: when one session has the title and another the tab, nobody knows which one is meant
+    hit = hit or [a for a in rows if low in (plain(a["title"]), plain(a["own"]))]
     if not exact:
-        hit = hit or [a for a in rows if target.lower() in f"{a['title']}\n{a['own']}".lower()]
+        hit = hit or [a for a in rows if low in plain(f"{a['title']}\n{a['own']}")]
     if len(hit) != 1:
         die(f"{len(hit)} sessions match '{target}'. " + "; ".join(f"{a['pane_id']} {a['title']}" for a in hit))
     return hit[0]

@@ -8,17 +8,20 @@ import termios
 import threading
 import time
 import tty
+import unicodedata
 from difflib import SequenceMatcher
 
 from .config import herdr, result, settings
 from .ears import RATE, Live, Recording, engine, installed, recorder
 from .quick import Quick, folder
-from .sessions import agents, waiting
+from .sessions import agents, plain, waiting
 from .talk import BOLD, CYAN, DIM, END, ENTER, GREEN, RED, draw, key, names
+from .width import cut
 
 F8, UP, DOWN, BACK = "\x1b[19~", "\x1b[A", "\x1b[B", ("\x7f", "\x08")
 SURE, APART = 0.72, 0.12      # how well a name must fit, and how much better than the next
 STILL, SILENT = 0.35, 0.4      # seconds without a new word, and without a sound
+PAUSE, NOISE = 0.25, 1.5      # so long it must be silent before it goes, or so long no new word came in a loud room
 FILL = set("go to the a switch show me open take please pane session tab workspace "
            "geh gehe zu zur zum zeig zeige mir die der das wechsel wechsle bitte".split())
 SOUNDS = [("th", "0"), ("sh", "8"), ("ch", "8"), ("ph", "f"), ("ck", "k"), ("wh", "w"), ("x", "ks"), ("c", "k"), ("q", "k"),
@@ -30,7 +33,8 @@ STATES = {"blocked": "asks", "done": "finished", "working": "works", "workspace"
 
 
 def parts(text):
-    return re.findall(r"[^\W_]+", text.lower())
+    # signs that belong to the letter before, as in Hindi, do not end a word
+    return "".join(c if c.isalnum() or unicodedata.category(c)[0] == "M" else " " for c in plain(text)).split()
 
 
 def sound(word):
@@ -108,7 +112,8 @@ class Voice:
 
     def __init__(self, own):
         self.rec = self.live = self.words = None
-        self.peak, self.loud, self.start, self.closer = 0, 0, 0, None      # for the second look
+        self.peak, self.heard, self.start, self.closer = 0, 0, 0, None
+        self.asked = 0      # until where Whisper has had its second look
         self.why = "" if installed(own) else "Type a name. For the voice run the setup."
         if self.why:
             return
@@ -122,29 +127,48 @@ class Voice:
         if own["language"] in ("auto", "en") and folder().exists():
             self.quick = Quick()
             threading.Thread(target=self._load, daemon=True).start()
-        else:      # slower: Whisper reads again and again
-            self.live = Live(self.ears, self.rec.sound)
-            self.live.thread.start()
+        else:
+            self._whisper()
+
+    def _whisper(self):
+        """Slower: it reads again and again."""
+        live = Live(self.ears, self.rec.sound)
+        live.thread.start()
+        self.live = live
 
     def _load(self):
         self.quick.load()
         if self.quick.model:
             self.words = self.quick.listen()
+        else:
+            self._whisper()
 
     def text(self):
         if self.live:
             return " ".join(self.live.text()).strip()
         return " ".join(self.words(self.rec.sound())) if self.words else ""
 
-    def look_closer(self):
-        """The quick model knows no names. When it was no help and the user is silent, Whisper reads what was said last."""
-        level, now = self.level(), time.monotonic()
+    def listen(self):
+        """Notices when there was a sound, compared with the loudest so far."""
+        level = self.level()
         self.peak = max(self.peak, level)
         if level > max(300, self.peak * 0.15):
-            self.loud = now
-        if self.live or not self.loud or now - self.loud < SILENT or not self.ears.again or not self.ears.ready.is_set():
+            self.heard = time.monotonic()
+
+    def silent(self):
+        return time.monotonic() - self.heard
+
+    def problem(self):
+        """Why no words will come, or nothing."""
+        if self.rec and self.rec.ended.is_set():
+            return "The recording has ended." if len(self.rec.sound()) > RATE else "The microphone gives no sound."
+        return str(self.ears.error) if self.live and self.ears.error else ""
+
+    def look_closer(self):
+        """The quick model knows no names. When it was no help and the user is silent, Whisper reads what was said last."""
+        if self.live or self.asked == self.heard or self.silent() < SILENT or not self.ears.again or not self.ears.ready.is_set():
             return
-        self.loud, start = 0, self.start
+        self.asked, start = self.heard, self.start
         sound = self.rec.sound()
         self.start = max(0, len(sound) - RATE // 2 * 2)      # what comes next is a new try
 
@@ -172,7 +196,7 @@ class Voice:
 def line(chosen, t, width):
     sign = {"blocked": f"{RED}●{END}", "done": f"{GREEN}✓{END}"}.get(t["state"], " ")
     title = f"{t['own']}: {t['title']}" if t.get("own") and t["own"].lower() != t["title"].lower() else t["title"]
-    title, state = title[: max(10, width - 24)], STATES.get(t["state"], "")
+    title, state = cut(title, max(10, width - 24)), STATES.get(t["state"], "")
     return f"{BOLD}❯ {sign}{BOLD} {title}{END}  {DIM}{state}{END}" if chosen else f"  {sign} {title}  {DIM}{state}{END}"
 
 
@@ -184,27 +208,39 @@ def go(t):
 
 def run():
     targets = []
-    loading = threading.Thread(target=lambda: targets.extend(places()), daemon=True)
+    failed = []
+
+    def load():
+        try:
+            targets.extend(places())
+        except (Exception, SystemExit) as e:
+            failed.append(str(e))
+    loading = threading.Thread(target=load, daemon=True)
     loading.start()
     voice, said, typed, at, since = Voice(settings()), "", "", 0, time.monotonic()
     try:
         while True:
             if not typed and (now := voice.text()) != said:
                 said, since, at = now, time.monotonic(), 0
+            voice.listen()
             text = typed or said
             hits = ranked(text, targets, not typed)
             if voice.rec and not typed and targets and not sure(hits):
                 voice.look_closer()
-                if voice.closer and (better := ranked(voice.closer, targets)) and (not hits or better[0][0] > hits[0][0]):
+                better = ranked(voice.closer or "", targets)
+                if better and (not hits or better[0][0] > hits[0][0]):
                     text, hits, since = voice.closer, better, 0
-            if not typed and sure(hits) and time.monotonic() - since > STILL:
+            still = time.monotonic() - since
+            if not typed and sure(hits) and still > STILL and (voice.silent() > PAUSE or still > NOISE):
                 return go(hits[0][1])
             size = os.get_terminal_size()
             shown = [t for _, t in hits] if text else targets
             shown = shown[: max(1, size.lines - 8)]
             at = max(0, min(at, len(shown) - 1))
-            empty = "Nothing has a name like this." if text else "" if loading.is_alive() else "There is no other session."
-            draw((RED + BOLD, "● Say or type a name") if voice.rec else (CYAN + BOLD, voice.why),
+            none = (failed or ["There is no other session."])[0]
+            empty = "Nothing has a name like this." if text else "" if loading.is_alive() else none
+            problem = voice.why or (why := voice.problem()) and f"Type a name. {why}"
+            draw((CYAN + BOLD, problem) if problem else (RED + BOLD, "● Say or type a name"),
                  (CYAN, "▮" * min(30, voice.level() // 500)), f"{BOLD}{typed}▏{END}" if typed else text, "",
                  *([line(i == at, t, size.columns) for i, t in enumerate(shown)] or [(DIM, empty)]), "",
                  (DIM, "Enter: go   ↑↓: choose   Esc: close"))
@@ -214,6 +250,9 @@ def run():
             if k in (UP, DOWN):
                 at += 1 if k == DOWN else -1
             elif k == F8 or k in ENTER:
+                if loading.is_alive():      # who is that fast does not have to press it again
+                    loading.join(5)
+                    shown = [t for _, t in ranked(text, targets, not typed)] if text else targets
                 if not text and voice.rec and (text := voice.end()):
                     said, since, shown = text, time.monotonic(), [t for _, t in ranked(text, targets)]
                 if shown and (text or k in ENTER):

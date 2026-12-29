@@ -6,6 +6,8 @@
 - New: F8 and a name go to that session, tab or workspace, usually as soon as you have said it. A part of the name is enough, such as "punk" for "Vegapunk". You can also type it. Run the setup once to add the key.
 - Better: the speech recognition gets the names of your tabs and workspaces too, so it writes unusual names correctly more often.
 - Better: the setup shows that it is still loading, and one key answers its questions. Before, a key that was pressed too early spoiled the answer.
+- Better: a message goes to no session when its name is the title of one session and the tab of another.
+- Better: long answers keep the line with the keys, and names with umlauts or in Chinese, Japanese and Korean letters fit into the windows.
 
 ## 0.4.0, 29 December 2026
 

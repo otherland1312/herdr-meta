@@ -2,6 +2,7 @@
 # Requirements: R-SET-4, R-SET-5, R-SET-6
 import array
 import importlib
+import importlib.util
 import os
 import subprocess
 import sys
@@ -136,13 +137,20 @@ def check_voice(own):
         download_model(ON_PROCESSOR)
     good &= line(not ears.error, "Speech model", str(ears.error) if ears.error else
                  {"cuda": "on the graphics card", "cpu": "on the processor"}.get(ears.device, own["speech_command"]))
-    if own["live"] and own["language"] in ("auto", "en"):
+    if own["live"] and own["language"] in ("auto", "en") and importlib.util.find_spec("sherpa_onnx"):
         try:
             quick.download()
             line(True, "Live words", "word by word in English")
         except (OSError, RuntimeError) as e:
             line(False, "Live words", f"{e}. They come from Whisper instead, more slowly.")
     return good
+
+
+def no_notifications(path):
+    try:
+        return tomllib.loads(path.read_text()).get("ui", {}).get("toast", {}).get("delivery", "off") == "off"
+    except (OSError, ValueError):      # there is no file, or the line about the keys has said what is wrong
+        return False
 
 
 def main():
@@ -168,7 +176,9 @@ def main():
                 line(True, "Keys", "not added")
     except (ValueError, RuntimeError) as e:
         good = line(False, "Keys", f"{e}. Choose other keys by hand, see the README.")
-    if path.exists() and tomllib.loads(path.read_text()).get("ui", {}).get("toast", {}).get("delivery", "off") == "off":
+    except OSError as e:      # some systems write this file themselves, for example NixOS
+        good = line(False, "Keys", f"The file cannot be changed ({e.strerror}). Add the lines above by hand.")
+    if no_notifications(path):
         print('\n  Tip: herdr shows no notifications now. With delivery = "herdr" under [ui.toast] in its settings you see the\n'
               "  answer of meta also when you have closed the window, and F10 says how many sessions are left.")
     if not good:
