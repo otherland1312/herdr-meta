@@ -43,7 +43,7 @@ def conversation(herdr, press, until, env, pane):
         subprocess.run([ROOT / "bin" / "hook"], text=True, check=True, env=env,
                        input=json.dumps({"hook_event_name": "Stop", "last_assistant_message": text}))
     press(b"\x1b[20~")
-    until(b"cancel")
+    until(b"Esc")      # with and without the voice
     press(b"FirstRequest\r")
     time.sleep(2)
     state("working", 2)
@@ -70,8 +70,10 @@ def conversation(herdr, press, until, env, pane):
     herdr("agent", "focus", front)
     time.sleep(1)      # the screen follows a moment later
     press(b"\x1b[20~")
+    until(b"Esc")
+    press(b"IntoTheField")
     until(b"field")
-    press(b"IntoTheField\r")
+    press(b"\r")
     time.sleep(1.5)
     screen = herdr("pane", "read", pane, "--source", "visible")
     assert "❯ IntoTheField" in screen and "got:IntoTheField" not in screen, screen
