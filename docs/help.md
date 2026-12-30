@@ -3,15 +3,15 @@
 ## When something is wrong
 
 - **Check everything:** `herdr plugin action invoke herdr-meta.setup`. You can run it as often as you like.
-- **"meta is asking you something":** press <kbd>Shift</kbd>+<kbd>F9</kbd> and answer. At the first start it is the question about the folder.
-- **The key does nothing:** `herdr plugin log list --plugin herdr-meta` shows the last errors.
-- **<kbd>F9</kbd> only shows a list:** the speech recognition is not installed yet. Press <kbd>V</kbd> to add it.
+- **"meta is asking you something":** press <kbd>Tab</kbd> and answer there. <kbd>Shift</kbd>+<kbd>F9</kbd> closes that view. At the first start it is the question about the folder.
+- **The key does nothing:** `herdr plugin log list --plugin herdr-meta` shows the last errors. When it shows nothing, the key did not arrive: your computer or your terminal uses it for something else. [Choose another one](../README.md#install).
+- **<kbd>F9</kbd> does not listen:** the speech recognition is not installed yet. Press <kbd>Tab</kbd> in the window to add it, or type.
 - **Many wrong words:** the small model for the processor makes more mistakes. Set [`language`](settings.md), or free 1.5 GB on the graphics card.
 - **Update:** `herdr plugin update herdr-meta`. Your lists stay.
 
 ## Remove it
 
-`herdr plugin uninstall herdr-meta`, and take the four keys out of herdr's settings. Close the workspace meta. Your lists stay in the folder of meta, and the speech models in `~/.cache/huggingface/hub` and `~/.cache/herdr-meta`, until you delete them.
+`herdr plugin uninstall herdr-meta`, and take the five keys out of herdr's settings. Close the workspace meta. Your lists stay in the folder of meta, and the speech models in `~/.cache/huggingface/hub` and `~/.cache/herdr-meta`, until you delete them.
 
 ## Run the tests
 

@@ -50,13 +50,13 @@ ul{padding-left:1.2em;max-width:66ch}li{margin-bottom:8px}
 <h1>Know which agent needs you</h1>
 <p class="lead">Jump there with one key, and talk to all of your agents from one place. A free plugin for <a href="https://herdr.dev">herdr</a>, with speech recognition on your own computer.</p>
 <a class="go" href="#install">Install it</a>
-<picture><source srcset="img/needed.png" media="(prefers-reduced-motion:reduce)"><img src="img/demo.gif" width="1133" height="739" alt="A herdr window with five sessions. Spoken words appear in a small window, and the message arrives in the session shop. Then the question: Where am I needed? Two sessions wait, and the key F10 goes to one after the other."></picture>
-<small>Recorded in a real herdr with the real window and speech recognition. The sessions, their texts and the answers are invented, the voice comes from a file, and the waits are shortened. In daily use an answer takes several seconds.</small>
+<picture><source srcset="img/needed.png" media="(prefers-reduced-motion:reduce)"><img src="img/demo.gif" width="1133" height="739" alt="A herdr window with five sessions. The key F9 opens a small window with the two sessions that wait and what they ask. The key 1 goes to the first, F10 to the second. Then the spoken words appear in the window, and the message arrives in the session shop."></picture>
+<small>Recorded in a real herdr with the real window and speech recognition. The sessions, their texts and the answers are invented, the voice comes from a file, the pressed keys were added at the top, and the waits are shortened. In daily use an answer takes several seconds.</small>
 </div></header>
 <main>
 <section class="band"><div class="in three">
-<div><h3><kbd>F9</kbd> See who waits, and speak</h3><p>The window lists the sessions that wait, with their last question. Speak, and a permanent session called meta finds the right one of your sessions and puts your message in. When it is not sure, it asks you.</p></div>
-<div><h3><kbd>F10</kbd> Go to the next one</h3><p>Sessions that ask you something come first, then those that are finished. Press again until you have seen them all.</p></div>
+<div><h3><kbd>F9</kbd> See who waits, and speak or type</h3><p>The window lists the sessions that wait, with their last question. Say or type something, and a permanent session called meta finds the right one of your sessions and puts your message in. When it is not sure, it asks you.</p></div>
+<div><h3><kbd>F10</kbd> Go to the next one</h3><p>Sessions that ask you something come first, then those that are finished. A question that you have not answered comes again, and <kbd>F7</kbd> keeps any other session for later.</p></div>
 <div><h3><kbd>F8</kbd> Say a name, be there</h3><p>“Newsroom”, and that session is in front. A part of the name is enough, and you can type it too. <a href="img/go.gif">See it at real speed</a></p></div>
 <div><h3>You keep the decisions</h3><p>It is built never to answer a session’s question for you. It takes you there, and you answer.</p></div>
 </div></section>
@@ -75,7 +75,7 @@ ul{padding-left:1.2em;max-width:66ch}li{margin-bottom:8px}
 <p>You need Linux or a Mac, herdr 0.9 or newer, and <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>. Run both lines inside herdr:</p>
 <pre>herdr plugin install otherland223/herdr-meta
 herdr plugin action invoke herdr-meta.setup</pre>
-<p>Everything except the voice works at once, with about 1 MB. The setup asks if you want the voice too. It needs an agent such as Claude Code, a program that records, for example <code>ffmpeg</code>, and about 1 GB, or 4.7 GB with an NVIDIA graphics card, because it runs on your own computer.</p>
+<p>Everything except the voice works at once, with about 1 MB. To pass on messages you need an agent such as Claude Code. The setup adds the keys and asks if you want the voice too. That needs a program that records, for example <code>ffmpeg</code>, and about 1 GB, or 4.7 GB with an NVIDIA graphics card, because it runs on your own computer.</p>
 </div></section>
 <section class="band alt"><div class="in">
 <h2>How it works</h2>

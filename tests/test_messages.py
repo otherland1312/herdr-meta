@@ -50,14 +50,16 @@ def arrives(path, text):
         f.write(json.dumps({"type": "user", "isMeta": True, "origin": {"kind": "peer"}, "message": {"content": content}}) + "\n")
 
 
-def test_typing_is_the_default(herdr):  # R-SEND-6
+def test_typing_is_the_default(herdr):
+    """@relation(R-SEND-6, TC-SEND-6, scope=function)"""
     known(herdr, "shop")
     herdr.add("w1:p1", "shop")
     sessions.main(["send", "shop", "hello"])
     assert len(prompts(herdr)) == 1 and log(herdr)[0]["how"] == "type"
 
 
-def test_claude_code_gets_a_message_and_unsent_text_stays(message, capsys):  # R-SEND-6, R-SEND-1, R-SEND-5
+def test_claude_code_gets_a_message_and_unsent_text_stays(message, capsys):
+    """@relation(R-SEND-6, R-SEND-1, R-SEND-5, TC-SEND-6, TC-SEND-1, TC-SEND-5, scope=function)"""
     known(message, "shop")
     path = message.add("w1:p1", "shop", "working", screen=TYPED)
     sessions.main(["send", "shop", "hello"])
@@ -70,7 +72,8 @@ def test_claude_code_gets_a_message_and_unsent_text_stays(message, capsys):  # R
     assert "through meta) hello" in capsys.readouterr().out
 
 
-def test_only_the_checked_message_goes_out_and_only_once(message, monkeypatch):  # R-SEND-6, R-SEND-4
+def test_only_the_checked_message_goes_out_and_only_once(message, monkeypatch):
+    """@relation(R-SEND-6, R-SEND-4, TC-SEND-6, TC-SEND-4, scope=function)"""
     known(message, "shop", "garden")
     message.add("w1:p1", "shop")
     assert ask("PreToolUse")["permissionDecision"] == "deny"      # nothing was checked
@@ -85,7 +88,8 @@ def test_only_the_checked_message_goes_out_and_only_once(message, monkeypatch): 
     assert hook.may_send(d)["permissionDecision"] == "deny"      # too old
 
 
-def test_says_when_a_message_is_held_or_refused(message):  # R-SEND-6, R-SEND-1
+def test_says_when_a_message_is_held_or_refused(message):
+    """@relation(R-SEND-6, R-SEND-1, TC-SEND-6, TC-SEND-1, scope=function)"""
     known(message, "shop")
     path = message.add("w1:p1", "shop")
     sessions.main(["send", "shop", "hello"])
@@ -99,14 +103,16 @@ def test_says_when_a_message_is_held_or_refused(message):  # R-SEND-6, R-SEND-1
 
 
 @pytest.mark.parametrize("status", ["blocked", "unknown"])
-def test_no_message_while_it_asks(message, status):  # R-SEND-6, R-SEND-2
+def test_no_message_while_it_asks(message, status):
+    """@relation(R-SEND-6, R-SEND-2, TC-SEND-6, TC-SEND-2, scope=function)"""
     known(message, "shop")
     message.add("w1:p1", "shop", status)
     refused("send", "shop", "yes")
     assert ask("PreToolUse", text="(By voice, through meta) yes")["permissionDecision"] == "deny"
 
 
-def test_types_when_the_name_is_not_the_only_one_or_there_is_no_message_system(message):  # R-SEND-6
+def test_types_when_the_name_is_not_the_only_one_or_there_is_no_message_system(message):
+    """@relation(R-SEND-6, TC-SEND-6, scope=function)"""
     known(message, "shop", "shop")
     message.add("w1:p1", "shop")
     message.add("w1:p2", "garden", agent="codex", screen="codex is ready")
@@ -115,7 +121,8 @@ def test_types_when_the_name_is_not_the_only_one_or_there_is_no_message_system(m
     assert len(prompts(message)) == 2
 
 
-def test_opencode_gets_a_message_from_the_program(message, capsys):  # R-SEND-6
+def test_opencode_gets_a_message_from_the_program(message, capsys):
+    """@relation(R-SEND-6, TC-SEND-6, scope=function)"""
     program(message, "opencode", f'echo "$@" >> {message.folder}/opencode.log')
     message.add("w1:p1", "shop", "working", agent="opencode")
     sessions.main(["send", "shop", "hello"])
@@ -126,7 +133,8 @@ def test_opencode_gets_a_message_from_the_program(message, capsys):  # R-SEND-6
     assert "Session not found" in refused("send", "shop", "hello")
 
 
-def test_meta_gets_the_right_only_with_this_setting(message):  # R-SEND-6, R-PRIV-2
+def test_meta_gets_the_right_only_with_this_setting(message):
+    """@relation(R-SEND-6, R-PRIV-2, TC-SEND-6, TC-PRIV-2, scope=function)"""
     read = lambda: json.loads((prepare() / ".claude" / "settings.json").read_text())      # noqa: E731
     on = read()
     assert "SendMessage" not in on["permissions"]["deny"] and on["hooks"]["PreToolUse"][0]["matcher"] == "SendMessage"
@@ -135,7 +143,8 @@ def test_meta_gets_the_right_only_with_this_setting(message):  # R-SEND-6, R-PRI
     assert "SendMessage" in off["permissions"]["deny"] and set(off["hooks"]) == {"Stop"}
 
 
-def test_a_wrong_word_in_the_setting_is_reported(message):  # R-SEND-6, R-SET-5
+def test_a_wrong_word_in_the_setting_is_reported(message):
+    """@relation(R-SEND-6, R-SET-5, TC-SEND-6, TC-SET-5, scope=function)"""
     config.config_file().write_text('delivery = "pigeon"\n')
     with pytest.raises(ValueError, match="delivery"):
         config.settings()

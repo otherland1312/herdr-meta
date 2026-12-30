@@ -1,5 +1,17 @@
 # Changes
 
+## 0.6.0, not released yet
+
+- New: a finished session stays among those that wait when its last words are a question. Before, it was gone after one look.
+- New: F7 keeps the session in front of you for later, or takes it out. Run the setup once to add the key.
+- New: type in the F9 window instead of speaking. This works without the voice too, so you can try everything with about 1 MB.
+- New: answer back. After an answer you can type at once or press F9 to speak, and the answer stays in view. Before, every letter closed the window.
+- New: meta can start a new session, in a space and a folder that you name, with a first message.
+- New: F9 works where you type to meta itself. The words go into the field, and you send them.
+- Better: the view of meta itself has a line that says how to close it. It is Shift+F9.
+- Better: F10 shows the last words of the session in the notification.
+- Better: the setup adds the keys before it asks about the voice.
+
 ## 0.5.0, 29 December 2026
 
 - New: the F9 window shows who waits for you, each with its last question or sentence. Press its number to go there. This works without the voice too.

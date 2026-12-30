@@ -1,5 +1,4 @@
 """Claude Code. Its conversations are in files, its input box is known, and a hook reports the answers of meta."""
-# Requirements: R-MOD-1, R-SES-1, R-SES-2, R-SEND-1, R-SEND-3, R-SEND-6, R-PRIV-2
 import json
 import os
 import re
@@ -8,7 +7,7 @@ import time
 from collections import Counter
 from pathlib import Path
 
-from ..config import PREFIX, ROOT, herdr, settings
+from ..config import PREFIX, ROOT, TYPED, herdr, settings
 from .other import Other
 
 
@@ -34,6 +33,7 @@ def plain(line):
 
 
 class Agent(Other):
+    """@relation(R-MOD-1, scope=class)"""
     rules = "CLAUDE.md"
     own_files = (".claude/settings.json",)
     model = "sonnet"
@@ -57,6 +57,7 @@ class Agent(Other):
         return path and path.stat().st_mtime
 
     def messages(self, a):
+        """@relation(R-SES-1, R-SES-2, scope=function)"""
         path, out = self.file(a), []
         if not path:
             return out
@@ -82,10 +83,13 @@ class Agent(Other):
         if e.get("type") != "user" or (e.get("origin") or {}).get("kind") != "peer" or not isinstance(text, str):
             return None
         found = re.search(r"<cross-session-message[^>]*>\n(.*)\n</cross-session-message>", text, re.S)
-        return found and found[1].startswith(PREFIX) and found[1]
+        return found and found[1].startswith((PREFIX, TYPED)) and found[1]
 
     def draft(self, pane):
-        """Text that stands in the input box and is not sent. Dim text is only a suggestion. None: there is no input box."""
+        """Text that stands in the input box and is not sent. Dim text is only a suggestion. None: there is no input box.
+
+        @relation(R-SEND-3, scope=function)
+        """
         code, out = herdr("pane", "read", pane, "--source", "visible", "--format", "ansi")
         if code:
             raise RuntimeError(f"cannot read the screen of {pane}: {out}")
@@ -108,10 +112,14 @@ class Agent(Other):
         return path.stat().st_size if path else 0
 
     def messages_by(self, a):
+        """@relation(R-SEND-6, scope=function)"""
         return "meta" if a.get("address") and settings()["agent"] == "claude" else None
 
     def arrived(self, a, text, before, message=False):
-        """A message that the session holds back stands in the file too, but not as a <cross-session-message>."""
+        """A message that the session holds back stands in the file too, but not as a <cross-session-message>.
+
+        @relation(R-SEND-1, scope=function)
+        """
         start = json.dumps(text.splitlines()[0][:60], ensure_ascii=False)[1:-1]
         for _ in range(20):
             time.sleep(0.4)
@@ -123,7 +131,11 @@ class Agent(Other):
                         return True
         return False
 
+    def first(self, text):
+        return [text]      # it waits behind the question if the folder is trusted
+
     def prepare(self, folder, model):
+        """@relation(R-PRIV-2, R-SEND-6, scope=function)"""
         self.write_rules(folder)
         rights = json.loads((ROOT / "home" / "claude.json").read_text())
         rights["model"] = model

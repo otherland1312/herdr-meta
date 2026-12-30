@@ -1,7 +1,6 @@
 """Puts something on the screen: a session, a tab, a workspace, a file, a web page or a longer text. It changes nothing.
 
 show.py is also the program in the pane that opens for a file, a text or a question about a web address."""
-# Requirements: R-SHOW-1, R-SHOW-2
 import os
 import re
 import shutil
@@ -40,13 +39,17 @@ def pane(**what):
 
 
 def known(url, rows):
-    """Does the address stand in a session or in a list of the user? Then meta did not make it up, and it carries nothing away."""
+    """Does the address stand in a session or in a list of the user? Then meta did not make it up, and it carries nothing away.
+
+    @relation(R-SHOW-2, scope=function)
+    """
     texts = [f.read_text(errors="replace") for f in home().glob("*.md") if f.name not in ("CLAUDE.md", "AGENTS.md")]
     texts += [text for a in rows for _, text in a["about"].messages(a)]
     return any(re.search(re.escape(url) + r"(?![\w/?#&=%-])", t) for t in texts)
 
 
 def web(url, rows):
+    """@relation(R-SHOW-1, R-SHOW-2, scope=function)"""
     if not urlsplit(url).hostname:
         raise Unclear(f"{url} is not a web address")
     if urlsplit(url).hostname in LOCAL or known(url, rows):
@@ -57,6 +60,7 @@ def web(url, rows):
 
 
 def file(path):
+    """@relation(R-SHOW-1, R-SHOW-2, scope=function)"""
     if path.is_dir():
         raise Unclear(f"{path} is a folder. Name a file in it")
     if path.suffix.lower() in DESKTOP:
@@ -70,7 +74,10 @@ def file(path):
 
 
 def text(title, words):
-    """A longer text or a table that does not fit into the small window."""
+    """A longer text or a table that does not fit into the small window.
+
+    @relation(R-SHOW-1, scope=function)
+    """
     path = home() / "state" / "page.md"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(f"# {title}\n\n{words}\n")
@@ -89,7 +96,10 @@ def places(target):
 
 
 def show(target, rows, folder=None):
-    """Shows what target names and says what was done. rows are the sessions, folder is where a relative path begins."""
+    """Shows what target names and says what was done. rows are the sessions, folder is where a relative path begins.
+
+    @relation(R-SHOW-1, R-SES-3, scope=function)
+    """
     if re.match(r"https?://", target, re.I):
         return web(target, rows)
     path = Path(folder or home(), Path(target).expanduser())

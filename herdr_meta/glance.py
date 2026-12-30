@@ -1,15 +1,14 @@
 """Who waits for the user, with the last question or sentence of each. No model is asked, so it is there at once."""
-# Requirements: R-SES-5
 import re
 import threading
 
 from .agents.other import Other
 from .config import herdr
-from .sessions import agents, fmt, waiting
+from .sessions import agents, arrived, fmt, waiting
 from .width import columns, cut, pad, wrap
 
 MOST = 5
-RED, GREEN, BOLD, DIM, END = "\x1b[31m", "\x1b[32m", "\x1b[1m", "\x1b[2m", "\x1b[0m"
+RED, GREEN, YELLOW, BOLD, DIM, END = "\x1b[31m", "\x1b[32m", "\x1b[33m", "\x1b[1m", "\x1b[2m", "\x1b[0m"
 
 
 def gist(text):
@@ -39,6 +38,7 @@ def asked(screen):
 
 
 def last_words(a):
+    """@relation(R-SES-5, scope=function)"""
     if a["agent_status"] == "blocked" and (question := asked(a["about"].screen(a["pane_id"]))):
         return question
     said = a["about"].messages(a) or Other.messages(a["about"], a)      # without a file, what stands on its screen
@@ -46,7 +46,10 @@ def last_words(a):
 
 
 class Glance:
-    """The list for the window. It is read in the background, so that the recording never has to wait."""
+    """The list for the window. It is read in the background, so that the recording never has to wait.
+
+    @relation(R-SES-5, scope=class)
+    """
 
     def __init__(self):
         self.rows, self.stop = None, threading.Event()
@@ -81,7 +84,7 @@ class Glance:
         out = [DIM + "─" * width + END, f"{BOLD}Waiting for you{END}{DIM}   {keys}: go there{END}"]
         times = any(a["age"] is not None for a in rows)
         for i, a in enumerate(rows, 1):
-            sign = f"{RED}●{END}" if a["agent_status"] == "blocked" else f"{GREEN}✓{END}"
+            sign = f"{RED}●{END}" if a["agent_status"] == "blocked" else f"{YELLOW}↺{END}" if a["kept"] else f"{GREEN}✓{END}"
             title = pad(cut(a["title"], name), name)
             wait = fmt(a["age"]) if a["age"] is not None else ""
             space = max(10, width - name - (14 if times else 6))
@@ -97,4 +100,8 @@ class Glance:
         """Shows the session with this number. False when there is none."""
         if not (key and key in "12345" and len(key) == 1) or int(key) > len(self.rows or []):
             return False
-        return not herdr("agent", "focus", self.rows[int(key) - 1]["pane_id"])[0]
+        a = self.rows[int(key) - 1]
+        if herdr("agent", "focus", a["pane_id"])[0]:
+            return False
+        arrived(a)
+        return True

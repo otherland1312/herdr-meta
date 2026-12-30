@@ -28,7 +28,8 @@ def speech(folder, text):
                           check=True, capture_output=True).stdout
 
 
-def test_words_settle_when_two_readings_agree():  # R-TALK-2
+def test_words_settle_when_two_readings_agree():
+    """@relation(R-TALK-2, TC-TALK-2, scope=function)"""
     live = Live(Script([("We have to", 1)], [("we have two new", 2)], [("we have two new shops.", 3)]), lambda: b"")
     live.step(b"")
     assert live.text() == ("", "We have to")
@@ -38,7 +39,8 @@ def test_words_settle_when_two_readings_agree():  # R-TALK-2
     assert live.text() == ("we have two new", "shops.")
 
 
-def test_a_long_recording_keeps_its_beginning():  # R-TALK-3
+def test_a_long_recording_keeps_its_beginning():
+    """@relation(R-TALK-3, TC-TALK-3, scope=function)"""
     pcm = bytes((WINDOW + 5) * RATE * 2)
     ears = Script([("First part.", 10.0), ("Second part.", 18.0), ("Third", 24.0)], [("Third part.", 7.0)])
     live = Live(ears, lambda: pcm)
@@ -66,7 +68,8 @@ class Stream:
 
 
 @pytest.mark.parametrize("english, shows", [(True, "quick"), (False, "Guten Tag")])
-def test_quick_words_only_in_english(english, shows):  # R-TALK-2
+def test_quick_words_only_in_english(english, shows):
+    """@relation(R-TALK-2, TC-TALK-2, scope=function)"""
     ears = Script(*[[("Guten Tag", 1.0)]] * 200)
     ears.english = lambda pcm: english
     live = Live(ears, lambda: bytes(int(3 * RATE * 2) + len(ears.got) * RATE), Stream())
@@ -78,17 +81,20 @@ def test_quick_words_only_in_english(english, shows):  # R-TALK-2
     assert not (english and ears.got)      # Whisper rests
 
 
-def test_no_lost_sentences():  # R-TALK-3
+def test_no_lost_sentences():
+    """@relation(R-TALK-3, TC-TALK-3, scope=function)"""
     live = Live(Script([("One short part.", 1.0)]), lambda: b"")
     live.fast = "one short part and then much more that whisper left out".split()
     assert live.finish() == "one short part and then much more that whisper left out"
 
 
-def test_same_ignores_case_and_signs():  # R-TALK-2
+def test_same_ignores_case_and_signs():
+    """@relation(R-TALK-2, TC-TALK-2, scope=function)"""
     assert same("Hello, world now".split(), "hello world then".split()) == 2
 
 
-def test_the_window_never_downloads(tmp_path, monkeypatch):  # R-TALK-8, R-PRIV-1
+def test_the_window_never_downloads(tmp_path, monkeypatch):
+    """@relation(R-TALK-8, R-PRIV-1, TC-TALK-8, TC-PRIV-1, scope=function)"""
     pytest.importorskip("faster_whisper")
     import huggingface_hub.constants
     monkeypatch.setattr(huggingface_hub.constants, "HF_HUB_CACHE", str(tmp_path))
@@ -104,7 +110,8 @@ def test_recording_reads_a_program():
     rec.close()
 
 
-def test_own_speech_recognition(tmp_path):  # R-MOD-3
+def test_own_speech_recognition(tmp_path):
+    """@relation(R-MOD-3, TC-MOD-3, scope=function)"""
     program = tmp_path / "hear"
     program.write_text('#!/bin/sh\n[ "$1" = --fast ] && head -c 4 "$2" && echo " $(wc -c < "$2")"\n')
     program.chmod(0o755)
@@ -115,7 +122,8 @@ def test_own_speech_recognition(tmp_path):  # R-MOD-3
     assert live.finish().split() == ["RIFF", "3244"]
 
 
-def test_own_speech_recognition_that_fails():  # R-MOD-3
+def test_own_speech_recognition_that_fails():
+    """@relation(R-MOD-3, TC-MOD-3, scope=function)"""
     for command, says in (("no-such-program", "not found"), ("false", "speech_command failed")):
         ears = engine(config.DEFAULTS | {"speech_command": command})
         ears.load()
@@ -123,8 +131,9 @@ def test_own_speech_recognition_that_fails():  # R-MOD-3
             ears.read(bytes(3200))
 
 
-def test_nothing_records_after_the_end():  # R-PRIV-1
-    rec = Recording(recorder("while :; do head -c 3200 /dev/zero; sleep 0.02; done | cat"))
+def test_nothing_records_after_the_end():
+    """@relation(R-PRIV-1, TC-PRIV-1, scope=function)"""
+    rec = Recording(recorder("while :; do head -c 3200 /dev/zero || exit; sleep 0.02; done | cat"))
     time.sleep(0.3)
     rec.close()
     size = len(rec.pcm)
@@ -132,14 +141,16 @@ def test_nothing_records_after_the_end():  # R-PRIV-1
     assert size and len(rec.pcm) == size
 
 
-def test_no_large_model_without_a_card(monkeypatch):  # R-TALK-8
+def test_no_large_model_without_a_card(monkeypatch):
+    """@relation(R-TALK-8, TC-TALK-8, scope=function)"""
     ctranslate2 = pytest.importorskip("ctranslate2")
     monkeypatch.setattr(ctranslate2, "get_cuda_device_count", lambda: 0)
     assert not card_has_room()
 
 
 @pytest.mark.skipif(not os.environ.get("SPEECH"), reason="needs a download: SPEECH=small")
-def test_real_speech_word_by_word(tmp_path):  # R-TALK-2, R-PRIV-3
+def test_real_speech_word_by_word(tmp_path):
+    """@relation(R-TALK-2, R-PRIV-3, TC-TALK-2, TC-PRIV-3, scope=function)"""
     quick.download()
     q = quick.Quick()
     q.load()
@@ -153,7 +164,8 @@ def test_real_speech_word_by_word(tmp_path):  # R-TALK-2, R-PRIV-3
 
 
 @pytest.mark.skipif(not os.environ.get("SPEECH"), reason="needs a download: SPEECH=small")
-def test_real_speech_live_and_final(tmp_path):  # R-TALK-2, R-TALK-3, R-PRIV-1
+def test_real_speech_live_and_final(tmp_path):
+    """@relation(R-TALK-2, R-TALK-3, R-PRIV-1, TC-TALK-2, TC-TALK-3, TC-PRIV-1, scope=function)"""
     text = ("We have to put a new feature into the shop. The articles need a dark mode button. After that, please ask the garden "
             "session for the old photos. Then write the third chapter of my thesis, and tell me where I am needed tomorrow.")
     pcm = speech(tmp_path, text)

@@ -1,6 +1,6 @@
 [project]
 name = "herdr-meta"
-version = "0.5.0"
+version = "0.6.0"
 description = "Know which agent needs you, jump there with one key, and talk to all of them from one place"
 readme = "README.md"
 license = "MIT"

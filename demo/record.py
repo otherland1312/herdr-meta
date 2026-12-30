@@ -25,7 +25,8 @@ PANES = {
     "game": ("working", "✻ Building the second level…"),
     "meta": ("idle", "● Ready."),
 }
-SAY = ["We need a new feature in the shop. The articles should have a dark mode.", "Where am I needed?", "thesis", "go to garden"]
+SAY = ["The articles in the shop should have a dark mode.", "", "thesis", "go to garden"]      # "" is silence
+BAR = "\x1b[48;2;24;24;37m"      # the colour of the bar with the tabs, where the pressed key is shown
 
 
 def faster(events, waits, seconds=1.5):
@@ -47,12 +48,15 @@ def main(scene, out, voice=None):
         Path(tmp, "meta/state").mkdir(parents=True)
         Path(tmp, "claude").symlink_to(Path(PY).resolve())      # herdr gives a message only to a program with this name
         for i, text in enumerate(SAY):
-            if voice:
+            if not text:
+                subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "anullsrc=r=16000:cl=mono", "-t", "1",
+                                f"{tmp}/{i}.wav"], check=True)
+            elif voice:
                 Path(tmp, f"{i}.wav").write_bytes(Path(voice, f"{i}.wav").read_bytes())
             else:
                 subprocess.run(["espeak-ng", "-v", "en-us", "-s", "150", "-w", f"{tmp}/{i}.wav", text], check=True)
         (conf / "plugins/config/herdr-meta/config.toml").write_text(
-            f'recorder = "sleep 0.8; ffmpeg -v error -re -i $(cat {tmp}/now) -ar 16000 -ac 1 -f s16le -; while :; do head -c 3200 /dev/zero; sleep 0.1; done"\nlanguage = "en"\n')
+            f'recorder = "sleep 0.8; ffmpeg -v error -re -i $(cat {tmp}/now) -ar 16000 -ac 1 -f s16le -; while :; do head -c 3200 /dev/zero || exit; sleep 0.1; done"\nlanguage = "en"\n')
         (conf / "config.toml").write_text('onboarding = false\n[ui]\nagent_panel_sort = "priority"\n[[keys.command]]\nkey = "f9"\n'
                                           'type = "plugin_action"\ncommand = "herdr-meta.talk"\n[[keys.command]]\nkey = "f8"\n'
                                           'type = "plugin_action"\ncommand = "herdr-meta.go"\n[[keys.command]]\nkey = "f10"\n'
@@ -87,29 +91,37 @@ def main(scene, out, voice=None):
             play(0.3)
             waits.append((start - t0[0], time.time() - t0[0]))
 
-        def press(k):
+        def label(text, style):
+            t = round(time.time() - t0[0], 3)
+            events.append([t, "o", f"\x1b7\x1b[1;{COLS - 27}H{BAR}{' ' * (26 - len(text))}{style}{text}\x1b[0m\x1b8"])
+
+        def press(k, name="", why=""):
+            """Shows the key too. A film shows no keyboard."""
+            if name:
+                label(f" {name}: {why} ", "\x1b[0;1;30;43m")
             os.write(fd, k)
-        def say(number, key):
+
+        def say(number, key, name, why):
             Path(tmp, "now").write_text(f"{tmp}/{number}.wav")
-            press(key)
+            press(key, name, why)
 
         def talk():
-            say(0, b"\x1b[20~")
-            play(5.4)
+            say(1, b"\x1b[20~", "F9", "who waits?")
+            play(2.6)
+            press(b"1", "1", "go to garden")
+            play(1.8)
+            press(b"\x1b[21~", "F10", "the next one")
+            play(2.4)
+            say(0, b"\x1b[20~", "F9", "speak")
+            play(3.9)
+            label(" Enter: send ", "\x1b[0;1;30;43m")
             wait()
-            play(2.5)
-            say(1, b"\x1b[20~")
-            play(2.5)
-            wait()
-            play(3)
-            for _ in range(2):      # through the two that wait
-                press(b"\x1b[21~")
-                play(2)
+            play(2.6)
 
         def go():      # nothing is shortened here
             for number, name in ((2, "thesis"), (3, "garden")):
                 play(0.6)
-                say(number, b"\x1b[19~")
+                say(number, b"\x1b[19~", "F8", f"say “{SAY[number]}”")
                 began = time.time()
                 while not herdr("agent", "get", name)["agent"]["focused"]:
                     play(0.05)
@@ -129,7 +141,7 @@ def main(scene, out, voice=None):
                 herdr("agent", "rename", pane, name)
             herdr("workspace", "close", "w1")
             herdr("agent", "focus", "shop")
-            play(1)
+            play(7)      # until the notifications about the start are gone
             recording[0], t0[0] = True, time.time()
             fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", ROWS, COLS - 1, 0, 0))      # draws everything anew
             play(0.2)

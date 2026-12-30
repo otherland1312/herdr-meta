@@ -1,5 +1,4 @@
 """Checks what is needed and adds the keys when the user says yes. The speech recognition comes only when the user wants it."""
-# Requirements: R-SET-4, R-SET-5, R-SET-6
 import array
 import importlib
 import importlib.util
@@ -18,8 +17,7 @@ from .agents import of
 from .config import ROOT, config_file, herdr, home, settings
 from .ears import ON_PROCESSOR, Recording, engine, installed, recorder
 
-KEYS = {"go": "f8", "talk": "f9", "next": "f10", "open": "shift+f9"}
-SMALL = ("go", "talk", "next")      # useful without the voice too
+KEYS = {"later": "f7", "go": "f8", "talk": "f9", "next": "f10", "open": "shift+f9"}
 MARK = "# --- herdr-meta ---"
 
 
@@ -30,7 +28,10 @@ def herdr_config():
 
 
 def missing_keys(text, actions=tuple(KEYS)):
-    """The keys that are not bound yet, as text for config.toml. Raises when one is used for something else."""
+    """The keys that are not bound yet, as text for config.toml. Raises when one is used for something else.
+
+    @relation(R-SET-4, scope=function)
+    """
     bound = tomllib.loads(text).get("keys", {}).get("command", [])
     out = ""
     for action in actions:
@@ -44,7 +45,10 @@ def missing_keys(text, actions=tuple(KEYS)):
 
 
 def add_keys(path, addition):
-    """Adds the keys, and takes the old file back when herdr does not accept the new one."""
+    """Adds the keys, and takes the old file back when herdr does not accept the new one.
+
+    @relation(R-SET-4, scope=function)
+    """
     old = path.read_text() if path.exists() else ""
     backup = path.with_name(f"config.toml.before-meta-{time.strftime('%Y%m%d-%H%M%S')}")
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -104,10 +108,13 @@ def yes(question):
 
 
 def add_voice():
-    """Installs the speech recognition, when the user wants it."""
-    print("  Voice is not installed. With it you press F9 and talk to all your sessions through one.\n"
+    """Installs the speech recognition, when the user wants it.
+
+    @relation(R-SET-6, scope=function)
+    """
+    print("\n  Voice is not installed. With it you speak into the F9 window. Without it you type there.\n"
           "  It runs on this computer and needs about 1 GB, or 4.7 GB with an NVIDIA graphics card.\n"
-          "  Without it F10 goes to the next session that waits, F9 shows all of them, and F8 finds one by its name.\n")
+          "  Everything else works without it, and you can add it later.\n")
     if not yes("Add voice now?"):
         return False
     if subprocess.run(["bash", ROOT / "scripts" / "build.sh", "speech"]).returncode:
@@ -117,7 +124,10 @@ def add_voice():
 
 
 def check_voice(own):
-    """The agent, the microphone and the speech models. The first time they are downloaded."""
+    """The agent, the microphone and the speech models. The first time they are downloaded.
+
+    @relation(R-SET-5, scope=function)
+    """
     there = of(own["agent"]).installed()
     good = line(there, f"The agent for meta: {own['agent']}", "" if there else "install it first, or set another agent")
     line(True, "Folder of meta", str(home()))
@@ -147,6 +157,7 @@ def check_voice(own):
 
 
 def no_notifications(path):
+    """@relation(R-SET-5, scope=function)"""
     try:
         return tomllib.loads(path.read_text()).get("ui", {}).get("toast", {}).get("delivery", "off") == "off"
     except (OSError, ValueError):      # there is no file, or the line about the keys has said what is wrong
@@ -154,18 +165,12 @@ def no_notifications(path):
 
 
 def main():
+    """@relation(R-SET-4, R-SET-5, R-SET-6, scope=function)"""
     print("\n  meta: set up and check\n")
     own, good = settings(), True
-    voice = installed(own)
-    try:
-        voice = voice or add_voice()
-    except RuntimeError as e:
-        good = line(False, "Voice", str(e))
-    if voice:
-        good = check_voice(own)
     path = herdr_config()
     try:
-        addition = missing_keys(path.read_text() if path.exists() else "", tuple(KEYS) if voice else SMALL)
+        addition = missing_keys(path.read_text() if path.exists() else "")
         if not addition:
             line(True, "Keys", "are set")
         else:
@@ -178,6 +183,13 @@ def main():
         good = line(False, "Keys", f"{e}. Choose other keys by hand, see the README.")
     except OSError as e:      # some systems write this file themselves, for example NixOS
         good = line(False, "Keys", f"The file cannot be changed ({e.strerror}). Add the lines above by hand.")
+    voice = installed(own)
+    try:
+        voice = voice or add_voice()
+        if voice:
+            good &= check_voice(own)
+    except RuntimeError as e:
+        good = line(False, "Voice", str(e))
     if no_notifications(path):
         print('\n  Tip: herdr shows no notifications now. With delivery = "herdr" under [ui.toast] in its settings you see the\n'
               "  answer of meta also when you have closed the window, and F10 says how many sessions are left.")
@@ -187,7 +199,8 @@ def main():
         print("\n  Ready. Press F9 in any pane and speak. F10 goes to the next session that waits, F8 to one by its name.\n"
               "  At its first start the agent may ask if you trust the folder of meta. Open meta and answer once.\n")
     else:
-        print("\n  Ready. F10 goes to the next session that waits, F9 shows all of them, and F8 finds one by its name.\n"
+        print("\n  Ready. F10 goes to the next session that waits, F8 to one by its name. F9 shows all that wait, and there\n"
+              "  you can type a message for any session.\n"
               "  For the voice run this setup again.\n")
     if sys.stdin.isatty():
         press("  Any key: close ")

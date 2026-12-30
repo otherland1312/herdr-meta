@@ -3,6 +3,7 @@
 meta sessions              every session: state, waiting time, folder, last request
 meta peek TARGET [-n N]    last N messages of a session
 meta send TARGET TEXT      put TEXT into a session (refused if it is asking something)
+meta new FOLDER            start a new session there: --space NAME, --tab NAME, --agent KIND, --text MESSAGE, --make
 meta show WHAT             put it on the screen: a session, tab, workspace, file or web address
 meta show FILE --in TARGET a file, from the folder of that session
 meta show TITLE --text T   a longer text or table
@@ -11,8 +12,6 @@ meta next                  go to the next session that waits for the user
 meta answer TEXT           the answer for the user, for agents without a hook
 TARGET is a pane id (w3:p4) or the title. To peek and show, a unique part of the title is enough.
 """
-# Requirements: R-SES-1, R-SES-2, R-SES-3, R-SES-4, R-SEND-1, R-SEND-2, R-SEND-3, R-SEND-4, R-SEND-5, R-SEND-6
-# Requirements: R-SHOW-3, R-TALK-5, R-MOD-2
 import argparse
 import json
 import os
@@ -22,9 +21,9 @@ import unicodedata
 from collections import Counter
 from pathlib import Path
 
-from . import computer, show
+from . import computer, new, show
 from .agents import of
-from .config import NAME, PREFIX, herdr, home, read_json, result, say, settings, state_file, write_json
+from .config import NAME, PREFIX, TYPED, herdr, home, read_json, result, say, settings, state_file, write_json
 
 STATES = "blocked = asks the user something; done = finished, not looked at yet; idle = seen; working = busy"
 RANK = {"blocked": 0, "done": 1, "unknown": 2, "idle": 3, "working": 4}
@@ -42,7 +41,10 @@ def die(msg):
 
 
 def agents(names=True):
-    """All agents in herdr except meta. Without names it is faster, and the titles are those of herdr."""
+    """All agents in herdr except meta. Without names it is faster, and the titles are those of herdr.
+
+    @relation(R-MOD-2, scope=function)
+    """
     found = result("agent", "list")
     if found is None:
         die("herdr does not answer")
@@ -74,6 +76,7 @@ def plain(text):
 
 
 def find(target, rows, exact=False):
+    """@relation(R-SEND-4, scope=function)"""
     hit, low = [a for a in rows if a["pane_id"] == target], plain(target)
     # title and tab in one step: when one session has the title and another the tab, nobody knows which one is meant
     hit = hit or [a for a in rows if low in (plain(a["title"]), plain(a["own"]))]
@@ -97,13 +100,16 @@ def fmt(sec):
 
 
 def cmd_sessions(_):
+    """@relation(R-SES-1, scope=function)"""
     doing("Looking at your sessions")
     rows = agents()
+    waiting(rows)      # marks those that the user has kept
     rows.sort(key=lambda a: (RANK.get(a["agent_status"], 2), -(a["age"] or 0)))
     print(STATES)
     for a in rows:
         last = dict(a["about"].messages(a))      # the last text of each role
         extra = f" | says itself: {a['own_status']}" if a["own_status"] == "busy" and a["agent_status"] != "working" else ""
+        extra += " | the user wants to come back to it" if a["kept"] else ""
         extra += f" | waiting for: {a['waiting_for']}" if a["waiting_for"] else ""
         state = f"{a['agent_status']}, last activity {fmt(a['age'])} ago{extra}"
         print(f"\n{a['pane_id']} [{state}] {a['title']} ({a['about'].kind})\n"
@@ -117,6 +123,7 @@ def cmd_sessions(_):
 
 
 def cmd_peek(a):
+    """@relation(R-SES-2, scope=function)"""
     doing("Reading a session")
     t = find(a.target, agents())
     print(f"{t['pane_id']} {t['title']} [{t['agent_status']}]")
@@ -127,6 +134,7 @@ def cmd_peek(a):
 
 
 def record(t, text, seen, how):
+    """@relation(R-SEND-5, scope=function)"""
     log = home() / "state" / "sent.jsonl"
     log.parent.mkdir(parents=True, exist_ok=True)
     with open(log, "a") as f:
@@ -134,14 +142,42 @@ def record(t, text, seen, how):
                             "text": text, "confirmed": seen, "how": how}, ensure_ascii=False) + "\n")
 
 
-def cmd_send(a):
-    text = a.text.strip()
+def message(text):
+    """The message with the words in front that say how the user gave it.
+
+    @relation(R-SEND-4, R-TALK-10, scope=function)
+    """
+    text = text.strip()
     if not text:
         die("empty message")
     if text[0] in "/!#":
         die("messages must not start with / ! or #")
+    typed = (read_json(state_file("request")) or {}).get("typed")      # the window writes down how the user said it
+    return (TYPED if typed else PREFIX) + text.removeprefix(PREFIX).removeprefix(TYPED)
+
+
+def cmd_new(a):
+    """@relation(R-SES-8, scope=function)"""
+    text = message(a.text) if a.text is not None else ""
+    doing("Starting a new session")
+    try:
+        pane, name, tab, state, given = new.start(a.folder, a.space, a.tab, a.agent, text, a.make)
+    except new.Refused as e:
+        die(str(e))
+    if text:
+        record({"pane_id": pane, "title": tab}, text, given, "new")
+    print(f"STARTED {pane}: the tab {tab} in the space {name}. Do not start it again.")
+    if state == "asks":
+        print("It asks the user something first, usually if the folder is trusted. The user must answer there. "
+              + ("The message comes after that by itself." if given else "The message is NOT in yet." if text else ""))
+    elif text and not given:
+        print("The message is NOT in. Look with peek before you send it.")
+
+
+def cmd_send(a):
+    """@relation(R-SEND-1, R-SEND-2, R-SEND-3, R-SEND-6, scope=function)"""
+    text = message(a.text)
     doing("Putting the message in")
-    text = PREFIX + text.removeprefix(PREFIX)
     t = find(a.target, agents(), exact=True)
     pane, about, who = t["pane_id"], t["about"], f"{t['pane_id']} {t['title']}"
     if t["agent_status"] in ("blocked", "unknown") or t["waiting_for"]:
@@ -186,11 +222,13 @@ def cmd_send(a):
 
 
 def cmd_answer(a):
+    """@relation(R-TALK-5, scope=function)"""
     say("reply", a.text)
     print("The user sees it.")
 
 
 def cmd_show(a):
+    """@relation(R-SES-3, R-SHOW-1, scope=function)"""
     doing("Putting it on the screen")
     try:
         if a.text:
@@ -204,6 +242,7 @@ def cmd_show(a):
 
 
 def cmd_computer(_):
+    """@relation(R-SHOW-3, scope=function)"""
     doing("Looking at your computer")
     print(computer.state())
 
@@ -216,16 +255,59 @@ def own_names(rows):
     return {pane: name for pane, name in names.items() if name and not name.isdigit()}
 
 
+def kept():
+    """{pane: the counter of its state}. These sessions wait although the user has seen them. The next work in one ends it."""
+    return read_json(state_file("kept")) or {}
+
+
+def keep(a, on=True):
+    """Keeps a session in the list, or takes it out.
+
+    @relation(R-SES-7, scope=function)
+    """
+    file, panes = state_file("kept"), kept()
+    panes.pop(a["pane_id"], None)
+    if on:
+        panes[a["pane_id"]] = a.get("state_change_seq")
+    file.parent.mkdir(parents=True, exist_ok=True)
+    write_json(file, panes)
+
+
+def arrived(a):
+    """The user is at this session now. herdr then calls a finished one seen. When its last words are a question, it still waits.
+    Gives these words.
+
+    @relation(R-SES-7, scope=function)
+    """
+    from .glance import last_words  # the list needs this file too
+    try:
+        words = last_words(a)
+    except Exception:      # a session that cannot be read is no reason to stop
+        return ""
+    if a["agent_status"] == "done" and words.endswith("?"):
+        keep(a)
+    return words
+
+
 def waiting(rows):
-    """Those that wait for the user: questions first, then the finished ones, the longest wait first."""
-    rows = [a for a in rows if a["agent_status"] in ("blocked", "done")]
+    """Those that wait for the user: questions first, then the finished ones, then those that are kept, the longest wait first.
+
+    @relation(R-SES-4, R-SES-5, R-SES-7, scope=function)
+    """
+    old = kept()
+    for a in rows:
+        a["kept"] = a["agent_status"] == "idle" and a["pane_id"] in old and old[a["pane_id"]] == a.get("state_change_seq")
+    rows = [a for a in rows if a["agent_status"] in ("blocked", "done") or a["kept"]]
     return sorted(rows, key=lambda a: (RANK[a["agent_status"]], -(a["age"] or 0)))
 
 
 def go_on():
     """Shows the next session that waits for the user, and says which one it is. Those that ask come first.
 
-    A round is remembered: what was shown does not come again until all were shown, except when it asks something new."""
+    A round is remembered: what was shown does not come again until all were shown, except when it asks something new.
+
+    @relation(R-SES-4, scope=function)
+    """
     rows = waiting(agents(names=False))
     file = state_file("round")
     old = read_json(file) or {}
@@ -241,14 +323,37 @@ def go_on():
         seen[a["pane_id"]] = a.get("state_change_seq")
         file.parent.mkdir(parents=True, exist_ok=True)
         write_json(file, {"time": time.time(), "seen": seen})
-        why = "asks you something" if a["agent_status"] == "blocked" else "is finished"
+        words = arrived(a)
+        why = "asks you something" if a["agent_status"] == "blocked" else "still waits" if a["kept"] else "is finished"
         more = len(left) - i - 1
-        return f"{a['title']} {why}. " + (f"{more} more after this." if more else "This is the last one.")
+        return (f"{a['title']} {why}. " + (f"{more} more after this." if more else "This is the last one.")
+                + (f" “{short(words, 150)}”" if words else ""))
     file.unlink(missing_ok=True)
-    still = [a["title"] for a in rows if a["agent_status"] == "blocked"]
+    still = [a["title"] for a in rows if a["agent_status"] == "blocked" or a["kept"]]
     if still == [here and here["title"]]:
         return "Only the session in front of you is still waiting."
     return f"You have seen all. Still waiting: {', '.join(still)}." if still else "Nothing is waiting for you."
+
+
+def later():
+    """The key for the session in front: come back to it, or no longer.
+
+    @relation(R-SES-7, scope=function)
+    """
+    a = next((a for a in agents(names=False) if a.get("focused")), None)
+    if not a:
+        return "There is no session in front of you."
+    if a["agent_status"] == "blocked":
+        return f"{a['title']} asks you something, so it waits anyway."
+    if a["agent_status"] == "working":
+        return f"{a['title']} is still working. It waits for you when it is finished."
+    waits = any(x is a for x in waiting([a]))
+    keep(a, not waits)
+    return f"{a['title']} no longer waits." if waits else f"{a['title']} waits for you again. The same key takes it out."
+
+
+def cmd_later(_):
+    herdr("notification", "show", NAME, "--body", later())
 
 
 def cmd_next(a):
@@ -271,6 +376,14 @@ def main(argv=None):
     q.add_argument("target")
     q.add_argument("text")
     q.set_defaults(f=cmd_send)
+    q = s.add_parser("new")
+    q.add_argument("folder")
+    q.add_argument("--space")
+    q.add_argument("--tab")
+    q.add_argument("--agent", choices=sorted(new.KINDS), metavar="KIND")
+    q.add_argument("--text")
+    q.add_argument("--make", action="store_true")
+    q.set_defaults(f=cmd_new)
     q = s.add_parser("answer")
     q.add_argument("text")
     q.set_defaults(f=cmd_answer)
@@ -280,6 +393,7 @@ def main(argv=None):
     q.add_argument("--text")
     q.set_defaults(f=cmd_show)
     s.add_parser("computer").set_defaults(f=cmd_computer)
+    s.add_parser("later").set_defaults(f=cmd_later)
     q = s.add_parser("next")
     q.add_argument("--tell", action="store_true")
     q.set_defaults(f=cmd_next)

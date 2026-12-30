@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs at each installation and update: a small .venv, enough for the key F10. The speech recognition is added when the setup asks
 # for it (build.sh speech), and stays after an update, because its folder in the cache is there. Nothing else outside is changed.
-# Requirements: R-SET-1, R-SET-6
+# @relation(R-SET-1, R-SET-6, scope=file)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 command -v uv >/dev/null || { echo "herdr-meta needs uv: https://docs.astral.sh/uv/getting-started/installation/"; exit 1; }

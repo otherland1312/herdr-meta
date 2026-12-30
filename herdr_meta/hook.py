@@ -1,5 +1,4 @@
 """Hook of Claude Code in the session meta: its last words go to the window, and it may send only what was checked."""
-# Requirements: R-TALK-5, R-SEND-1, R-SEND-5, R-SEND-6
 import json
 import re
 import sys
@@ -17,7 +16,10 @@ def checked():
 
 
 def may_send(d):
-    """Only the message that bin/meta send has checked, word for word, and only once."""
+    """Only the message that bin/meta send has checked, word for word, and only once.
+
+    @relation(R-SEND-1, R-SEND-6, scope=function)
+    """
     c, asked = checked(), d["tool_input"]
     right = (c and not c.get("used") and time.time() - c["time"] < FRESH and asked.get("to") == c["to"]
              and asked.get("message", "").strip() == c["text"].strip())
@@ -28,6 +30,7 @@ def may_send(d):
 
 
 def was_sent(d):
+    """@relation(R-SEND-1, R-SEND-5, R-SEND-6, scope=function)"""
     c, answer = checked(), d.get("tool_response")
     if re.search(r'"success\\*": *false', json.dumps(answer)):      # the answer is JSON, or a text with JSON in it
         return {"additionalContext": "NOT DONE. Tell the user why. Do not send it again."}

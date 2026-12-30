@@ -1,5 +1,4 @@
 """Text in columns. A Chinese, Japanese or Korean character takes two of them, and then a line is longer than it seems."""
-# Requirements: R-TALK-2
 import textwrap
 import unicodedata
 
@@ -15,6 +14,7 @@ def columns(text):
 
 
 def wrap(text, width, **more):
+    """@relation(R-TALK-2, scope=function)"""
     text = wide(text)
     return [line.replace(FILL, "") for line in textwrap.wrap(text, width - (FILL in text), **more)]
 

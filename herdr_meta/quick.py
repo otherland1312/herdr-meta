@@ -1,6 +1,5 @@
 """The words at once, while the user speaks: a small model that listens to a stream. It runs on the processor and knows only
 English. What is sent comes from Whisper, which hears better and writes full stops."""
-# Requirements: R-TALK-2, R-TALK-8, R-PRIV-1, R-PRIV-3
 import hashlib
 import os
 import tarfile
@@ -20,7 +19,10 @@ def folder():
 
 
 def download():
-    """Gets the model once, and takes it only when it is exactly the known file."""
+    """Gets the model once, and takes it only when it is exactly the known file.
+
+    @relation(R-PRIV-3, scope=function)
+    """
     if folder().exists():
         return
     folder().parent.mkdir(parents=True, exist_ok=True)
@@ -38,7 +40,10 @@ def download():
 
 
 class Quick:
-    """Loads in the background. Without the model it stays silent, and Whisper shows the words."""
+    """Loads in the background. Without the model it stays silent, and Whisper shows the words.
+
+    @relation(R-TALK-2, R-TALK-8, R-PRIV-1, scope=class)
+    """
 
     def __init__(self):
         self.model, self.ready = None, threading.Event()

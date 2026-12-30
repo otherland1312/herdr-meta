@@ -1,5 +1,4 @@
 """Prepares the folder of the meta session and starts the session, or finds the one that is there."""
-# Requirements: R-SET-2, R-SET-3, R-PRIV-2, R-MOD-1
 import fcntl
 import shutil
 import sys
@@ -15,7 +14,10 @@ YOURS = ("projects.md", "todo.md", "notes.md", "words.txt")
 
 
 def prepare():
-    """Rules and permissions are written anew, so that an update reaches them. The lists of the user stay."""
+    """Rules and permissions are written anew, so that an update reaches them. The lists of the user stay.
+
+    @relation(R-SET-2, R-LIST-1, scope=function)
+    """
     to, own = home(), settings()
     agent = of(own["agent"])
     if not (to / MARK).exists():
@@ -38,7 +40,10 @@ def prepare():
 
 
 def restored(folder):
-    """After a restart herdr brings the session back, but without its name."""
+    """After a restart herdr brings the session back, but without its name.
+
+    @relation(R-SET-3, scope=function)
+    """
     kind = settings()["agent"]
     for a in (result("agent", "list") or {"agents": []})["agents"]:
         if a.get("agent") == kind and not a.get("name") and Path(a.get("cwd") or "/").resolve() == folder.resolve():
@@ -48,7 +53,10 @@ def restored(folder):
 
 @contextmanager
 def alone():
-    """Only one program at a time may start meta."""
+    """Only one program at a time may start meta.
+
+    @relation(R-SET-3, scope=function)
+    """
     config_file().parent.mkdir(parents=True, exist_ok=True)
     with open(config_file().parent / "start.lock", "w") as f:
         fcntl.flock(f, fcntl.LOCK_EX)
@@ -56,7 +64,10 @@ def alone():
 
 
 def start():
-    """The status of the meta session, which runs afterwards."""
+    """The status of the meta session, which runs afterwards.
+
+    @relation(R-SET-3, R-MOD-1, scope=function)
+    """
     with alone():
         if status := meta_status():
             return status
@@ -80,7 +91,10 @@ def start():
 
 
 def restore():
-    """When herdr starts: an update may have moved the plugin, and the session has lost its name. Starts nothing new."""
+    """When herdr starts: an update may have moved the plugin, and the session has lost its name. Starts nothing new.
+
+    @relation(R-SET-2, R-SET-3, scope=function)
+    """
     if (home() / MARK).exists():
         folder = prepare()
         if meta_status() is None and (pane := restored(folder)):

@@ -161,17 +161,17 @@ RELATIONS:
 [TEST_CASE]
 UID: TC-TALK-7
 TITLE: Meta in a floating pane
-KIND: By hand
+KIND: Automated
 GIVEN: >>>
-Meta runs.
+Meta runs, and the window shows an answer.
 <<<
 STEPS: >>>
-1. Press Shift and F9.
+1. Press Tab.
 2. Type something to meta.
-3. Close the pane.
+3. Press Shift and F9.
 <<<
 EXPECTED: >>>
-Meta is in front and answers. After closing, its session still runs.
+Meta is in front and gets the keys. The last line says that Shift and F9 close the window. After closing, its session still runs.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -210,6 +210,65 @@ The speech recognition gets this name before the titles of the sessions. Remarks
 RELATIONS:
 - TYPE: Parent
   VALUE: R-TALK-9
+
+[TEST_CASE]
+UID: TC-TALK-10
+TITLE: Type a message
+KIND: Automated
+GIVEN: >>>
+A window with the voice, one without it, and one whose microphone gives no sound.
+<<<
+STEPS: >>>
+1. Press F9, type a text with a number in it, correct a letter, and press Enter.
+2. Press Enter without a text where there is no sound.
+<<<
+EXPECTED: >>>
+1: exactly the typed text goes to meta, the number leads nowhere, and the message does not say that it was spoken. 2: nothing is sent.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-TALK-10
+
+[TEST_CASE]
+UID: TC-TALK-11
+TITLE: A conversation in the window
+KIND: Automated
+GIVEN: >>>
+Meta runs and will ask back.
+<<<
+STEPS: >>>
+1. Press F9 and send a request.
+2. Meta asks which session. Type the answer, with letters that were keys before (o, x), and press Enter.
+3. Press F9 and speak a third message.
+4. Press Escape.
+5. Open the window again while a question of meta is still open.
+<<<
+EXPECTED: >>>
+2: the whole text goes to meta, and its next answer is there. 3: the last answer stays visible while the user speaks. 4: the window is closed. 5: the question is there.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-TALK-11
+
+[TEST_CASE]
+UID: TC-TALK-12
+TITLE: Speak into the field of meta
+KIND: Automated
+GIVEN: >>>
+Meta is open in the floating pane, or its own tab is in front. In its field stands a text that is not sent.
+<<<
+STEPS: >>>
+1. In the floating pane press F9, speak, and press F9 again.
+2. Press F9, speak, and press Escape.
+3. In the tab of meta press F9, speak, and press Enter.
+4. Let meta ask something, and do step 1 again.
+<<<
+EXPECTED: >>>
+1 and 3: the words stand in the field behind the old text, and nothing is sent. 2: nothing changes. 4: nothing is typed, and the line says why.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-TALK-12
 
 [[/SECTION]]
 
@@ -329,6 +388,46 @@ EXPECTED: >>>
 RELATIONS:
 - TYPE: Parent
   VALUE: R-SES-6
+
+[TEST_CASE]
+UID: TC-SES-7
+TITLE: Come back later
+KIND: Automated
+GIVEN: >>>
+One finished session asks something in its last sentence, one does not. A third was seen already.
+<<<
+STEPS: >>>
+1. Press F10 until all were shown, and once more.
+2. Let the session with the question work again.
+3. Go to the third session and press F7. Press F10.
+4. Press F7 again.
+<<<
+EXPECTED: >>>
+1: the notification shows the last words, and only the session with the question comes again. 2: it drops out. 3: the third session comes last. 4: it drops out.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-SES-7
+
+[TEST_CASE]
+UID: TC-SES-8
+TITLE: Start a new session
+KIND: Automated
+GIVEN: >>>
+A space with a tab, and a folder.
+<<<
+STEPS: >>>
+1. Start a session in that space and folder, with a message that has quotes and signs of the shell.
+2. Start one in a space and a folder that are not there, with another agent.
+3. Use the name of a tab that is there, a folder that is not there, and an agent that is not installed.
+4. Start one in a folder that the agent does not trust yet.
+<<<
+EXPECTED: >>>
+1 and 2: the tab has its name, the agent runs in the folder and has the whole message, and the screen of the user stays where it is. 3: nothing is made, and the reason is given. 4: the question stays for the user, and meta says so.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: R-SES-8
 
 [[/SECTION]]
 

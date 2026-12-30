@@ -1,5 +1,4 @@
 """Any agent that herdr can start. All that is known about it comes from herdr: its state and its screen."""
-# Requirements: R-MOD-1, R-MOD-2, R-SEND-1, R-SEND-6
 import shutil
 import time
 
@@ -12,6 +11,7 @@ The user does not see what you write here. At the end of every request run `bin/
 
 
 class Other:
+    """@relation(R-MOD-1, R-MOD-2, scope=class)"""
     rules = "AGENTS.md"      # the file with rules that this agent reads in its folder
     own_files = ()           # further files that prepare() writes, so that nothing of the user is replaced
     model = ""               # the model for meta when the user names none
@@ -48,7 +48,10 @@ class Other:
         return self.screen(a["pane_id"])
 
     def arrived(self, a, text, before):
-        """Did the message arrive? The screen shows its beginning, or the agent began to work."""
+        """Did the message arrive? The screen shows its beginning, or the agent began to work.
+
+        @relation(R-SEND-1, scope=function)
+        """
         start = "".join(text.split())[:40]
         for _ in range(20):
             time.sleep(0.4)
@@ -59,8 +62,15 @@ class Other:
 
     def messages_by(self, a):
         """Who can send to this session with the message system of the agent: "program" (then there is a message()),
-        "meta" (only the model has a tool for it) or None. Without one the text is typed."""
+        "meta" (only the model has a tool for it) or None. Without one the text is typed.
+
+        @relation(R-SEND-6, scope=function)
+        """
         return None
+
+    def first(self, text):
+        """The arguments that give a new session its first message, or [] when this agent takes none. Then it is typed."""
+        return []
 
     # As the session meta
 

@@ -1,7 +1,6 @@
 """The state of this computer: memory, processor, disks, graphics card and the programs that use the most.
 
 Only the names of programs are given, never their arguments, because a password can stand there."""
-# Requirements: R-SHOW-3
 import os
 import re
 import shutil
@@ -57,7 +56,10 @@ def ticks():
 
 
 def programs():
-    """What the programs use, all processes of one name together: (memory in bytes, processor in percent of one core)."""
+    """What the programs use, all processes of one name together: (memory in bytes, processor in percent of one core).
+
+    @relation(R-SHOW-3, scope=function)
+    """
     ram, cpu = Counter(), Counter()
     before, began = ({}, 0) if sys.platform == "darwin" else (ticks(), time.monotonic())
     for line in run("ps", "-axo", "rss=,pcpu=,comm=").splitlines():
@@ -91,6 +93,7 @@ def cards():
 
 
 def state():
+    """@relation(R-SHOW-3, scope=function)"""
     (used, total), (swapped, swap) = memory()
     ram, cpu = programs()
     cores = os.cpu_count() or 1

@@ -39,11 +39,13 @@ go.main()
     ("## Result\n- It works in `shop.py` and nothing else has changed.", "It works in shop.py and nothing else has changed."),
     ("The page is ready, see [the start page](https://example.org).\n```\ncode?\n```", "The page is ready, see the start page."),
     ("", "")])
-def test_the_last_question_or_sentence(text, words):  # R-SES-5
+def test_the_last_question_or_sentence(text, words):
+    """@relation(R-SES-5, TC-SES-5, scope=function)"""
     assert glance.gist(text) == words
 
 
-def test_a_dialog_says_what_it_is_about():  # R-SES-5
+def test_a_dialog_says_what_it_is_about():
+    """@relation(R-SES-5, TC-SES-5, scope=function)"""
     assert glance.asked(DIALOG) == "Bash command: npm install"
     assert glance.asked("──────\n ☐ Colour\n Which colour do you want?\n ❯ 1. Red") == "Which colour do you want?"
     assert glance.asked("● May I delete the old photos?\n❯ ") == "May I delete the old photos?"
@@ -59,7 +61,8 @@ def waiting(herdr):
     herdr.save()
 
 
-def test_the_window_shows_who_waits_and_a_number_goes_there(herdr, window):  # noqa: F811  # R-SES-5
+def test_the_window_shows_who_waits_and_a_number_goes_there(herdr, window):  # noqa: F811
+    """@relation(R-SES-5, TC-SES-5, scope=function)"""
     waiting(herdr)
     w = window()
     w.until("Waiting for you")
@@ -72,7 +75,8 @@ def test_the_window_shows_who_waits_and_a_number_goes_there(herdr, window):  # n
     assert not any(c[:2] == ["agent", "prompt"] for c in herdr.calls())
 
 
-def test_a_narrow_list_shows_the_question(herdr):  # R-SES-5
+def test_a_narrow_list_shows_the_question(herdr):
+    """@relation(R-SES-5, TC-SES-5, scope=function)"""
     herdr.add("w1:p1", "thesis", "done", [("assistant", "Chapter 3 is finished. Shall I start with 4?")])
     g = glance.Glance()
     while g.rows is None:
@@ -82,7 +86,8 @@ def test_a_narrow_list_shows_the_question(herdr):  # R-SES-5
     assert "1: go there" in lines[1] and "Shall I start with 4?" in lines[2]
 
 
-def test_the_list_never_hides_the_words(herdr):  # R-SES-5
+def test_the_list_never_hides_the_words(herdr):
+    """@relation(R-SES-5, TC-SES-5, scope=function)"""
     for i in range(9):
         herdr.add(f"w{i}:p1", f"session {i}", "done", [("assistant", "One sentence that is long enough to be cut. " * 5)])
     g = glance.Glance()
@@ -105,7 +110,8 @@ SESSIONS = ["Applications status", "Session status check", "KELLER", "studi", "E
     ("assist end", "Voice for all"), ("vaga punk", "Vegapunk"), ("punk", "Vegapunk"), ("go to bunk", "Vegapunk"),
     ("room", "newsroom"), ("these says", "thesis"), ("forward i was newsroom", "newsroom"),
     ("thank you", None), ("status", None), ("hello world", None), ("go to the", None)])
-def test_a_name_that_was_not_heard_exactly(words, title):  # R-SES-6
+def test_a_name_that_was_not_heard_exactly(words, title):
+    """@relation(R-SES-6, TC-SES-6, scope=function)"""
     hits = go.ranked(words, [{"title": t} for t in SESSIONS] + [{"title": "Voice for all", "own": "assistant"}])
     assert (go.sure(hits) and hits[0][1]["title"]) == (title or False)
 
@@ -127,7 +133,8 @@ def went(herdr):
 @pytest.fixture
 def sessions(herdr):
     (herdr.folder / "config").mkdir()
-    (herdr.folder / "config" / "config.toml").write_text('recorder = "while :; do head -c 3200 /dev/zero; sleep 0.1; done"\n')
+    recorder = "while :; do head -c 3200 /dev/zero || exit; sleep 0.1; done"
+    (herdr.folder / "config" / "config.toml").write_text(f'recorder = "{recorder}"\n')
     waiting(herdr)
     herdr.state["workspaces"] = [{"workspace_id": "w8", "label": "holiday"}]
     herdr.save()
@@ -135,12 +142,14 @@ def sessions(herdr):
 
 @pytest.mark.parametrize("words, there", [
     ("garden", ["agent", "focus", "w2:p1"]), ("go to holiday", ["workspace", "focus", "w8"])])
-def test_say_a_name_and_be_there(herdr, sessions, words, there):  # R-SES-6
+def test_say_a_name_and_be_there(herdr, sessions, words, there):
+    """@relation(R-SES-6, TC-SES-6, scope=function)"""
     assert Go(words).closed()
     assert went(herdr) == [there]
 
 
-def test_whisper_with_the_names_helps_when_the_quick_words_fit_nothing(herdr, sessions, monkeypatch):  # R-SES-6
+def test_whisper_with_the_names_helps_when_the_quick_words_fit_nothing(herdr, sessions, monkeypatch):
+    """@relation(R-SES-6, TC-SES-6, scope=function)"""
     monkeypatch.setattr("test_glance.GO", GO.replace("go.main()", """
 class Ears:
     again, ready = True, threading.Event()
@@ -151,23 +160,25 @@ go.engine = Ears
 go.main()"""))
     (herdr.folder / "config" / "config.toml").write_text(      # a short sound, then silence
         'recorder = "sleep 1; for i in 1 2 3 4 5; do head -c 3200 /dev/urandom; sleep 0.1; done; '
-        'while :; do head -c 3200 /dev/zero; sleep 0.1; done"\n')
+        'while :; do head -c 3200 /dev/zero || exit; sleep 0.1; done"\n')
     assert Go("completely different").closed()
     assert went(herdr) == [["agent", "focus", "w2:p1"]]
 
 
-def test_it_waits_while_the_user_still_speaks(herdr, sessions, monkeypatch):  # R-SES-6
+def test_it_waits_while_the_user_still_speaks(herdr, sessions, monkeypatch):
+    """@relation(R-SES-6, TC-SES-6, scope=function)"""
     herdr.add("w5:p1", "shop backend", "idle", tab_id="w5:t1")
     slowly = GO.replace("{words!r}.split() if len(pcm) > 12000 else []", "{words!r}.split()[:len(pcm) // 20000]")
     monkeypatch.setattr("test_glance.GO", slowly)
     (herdr.folder / "config" / "config.toml").write_text(      # two seconds of sound, the second word after 0.6 s
         'recorder = "for i in $(seq 18); do head -c 3200 /dev/urandom; sleep 0.1; done; '
-        'while :; do head -c 3200 /dev/zero; sleep 0.1; done"\n')
+        'while :; do head -c 3200 /dev/zero || exit; sleep 0.1; done"\n')
     assert Go("shop backend").closed()
     assert went(herdr) == [["agent", "focus", "w5:p1"]]
 
 
-def test_without_the_quick_model_the_other_recognition_is_used(herdr, sessions, monkeypatch):  # R-SES-6, R-MOD-3
+def test_without_the_quick_model_the_other_recognition_is_used(herdr, sessions, monkeypatch):
+    """@relation(R-SES-6, R-MOD-3, TC-SES-6, TC-MOD-3, scope=function)"""
     monkeypatch.setattr("test_glance.GO", GO.replace("self.model = True", "self.model = None"))
     stt = herdr.folder / "stt"
     stt.write_text("#!/bin/sh\necho thesis\n")
@@ -182,7 +193,8 @@ def test_without_the_quick_model_the_other_recognition_is_used(herdr, sessions, 
     assert went(herdr) == [["agent", "focus", "w3:p1"]]
 
 
-def test_a_dead_microphone_is_named(herdr, sessions):  # R-SES-6
+def test_a_dead_microphone_is_named(herdr, sessions):
+    """@relation(R-SES-6, TC-SES-6, scope=function)"""
     (herdr.folder / "config" / "config.toml").write_text('recorder = "exit 1"\n')
     w = Go()
     w.until("Type a name. The microphone gives no sound.")
@@ -191,7 +203,8 @@ def test_a_dead_microphone_is_named(herdr, sessions):  # R-SES-6
     assert went(herdr) == [["agent", "focus", "w3:p1"]]
 
 
-def test_the_list_comes_back_when_herdr_was_away(herdr, monkeypatch):  # R-SES-5
+def test_the_list_comes_back_when_herdr_was_away(herdr, monkeypatch):
+    """@relation(R-SES-5, TC-SES-5, scope=function)"""
     real, away = glance.agents, [True]
     monkeypatch.setattr(glance, "agents", lambda: sys.exit("herdr does not answer") if away[0] else real())
     herdr.add("w1:p1", "shop", "done", [("assistant", "The page is ready.")])
@@ -209,17 +222,20 @@ def test_the_list_comes_back_when_herdr_was_away(herdr, monkeypatch):  # R-SES-5
 
 @pytest.mark.parametrize("words, title", [
     ("küc", "Ku\u0308che"), ("grosse", "Größe"), ("हिन्दी", "हिन्दी"), ("東京", "東京プロジェクト")])
-def test_names_in_other_letters(words, title):  # R-SES-6
+def test_names_in_other_letters(words, title):
+    """@relation(R-SES-6, TC-SES-6, scope=function)"""
     assert go.sure(go.ranked(words, [{"title": title}, {"title": "shop"}], False))
 
 
-def test_wide_letters_take_two_columns():  # R-SES-5
+def test_wide_letters_take_two_columns():
+    """@relation(R-SES-5, TC-SES-5, scope=function)"""
     assert width.columns("東京") == 4 and width.cut("東京プロジェクト", 9) == "東京プロ…"
     assert all(width.columns(x) <= 11 for x in width.wrap("東京プロジェクト abc", 11))
     assert width.columns(width.pad("東京", 7)) == 7 and width.cut("shop", 4) == "shop"
 
 
-def test_type_a_name_without_the_voice(herdr, sessions):  # R-SES-6
+def test_type_a_name_without_the_voice(herdr, sessions):
+    """@relation(R-SES-6, TC-SES-6, scope=function)"""
     w = Go(voice=False)
     w.until("shop")
     w.press("the")
@@ -230,7 +246,8 @@ def test_type_a_name_without_the_voice(herdr, sessions):  # R-SES-6
     assert went(herdr) == [["agent", "focus", "w3:p1"]]
 
 
-def test_an_unclear_name_goes_nowhere(herdr, sessions):  # R-SES-6
+def test_an_unclear_name_goes_nowhere(herdr, sessions):
+    """@relation(R-SES-6, TC-SES-6, scope=function)"""
     w = Go("completely different")
     w.until("Nothing has a name like this.")
     time.sleep(0.6)
@@ -240,7 +257,8 @@ def test_an_unclear_name_goes_nowhere(herdr, sessions):  # R-SES-6
 
 
 @pytest.mark.skipif(not os.environ.get("SPEECH"), reason="needs a download: SPEECH=small")
-def test_real_speech_finds_a_name(tmp_path):  # R-SES-6
+def test_real_speech_finds_a_name(tmp_path):
+    """@relation(R-SES-6, TC-SES-6, scope=function)"""
     import subprocess
 
     from herdr_meta import quick

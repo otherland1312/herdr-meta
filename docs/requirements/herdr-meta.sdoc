@@ -42,7 +42,7 @@ ELEMENTS:
     TYPE: SingleChoice(Must, Should, Could)
     REQUIRED: True
   - TITLE: RELEASE
-    TYPE: SingleChoice(0.1, 0.2, 0.3, 0.4, 0.5, Later)
+    TYPE: SingleChoice(0.1, 0.2, 0.3, 0.4, 0.5, 0.6, Later)
     REQUIRED: True
   - TITLE: TITLE
     TYPE: String
@@ -281,9 +281,9 @@ PRIORITY: Should
 RELEASE: 0.1
 TITLE: Type and read
 STATEMENT: >>>
-A key shall open the session meta itself in a floating pane. Closing the pane shall not end the session.
+A key shall open the session meta itself in a floating pane. A line in the pane shall always name the key that closes it. Closing the pane shall not end the session.
 <<<
-VERIFICATION: Manual check
+VERIFICATION: Test, also in a real herdr
 RELATIONS:
 - TYPE: Parent
   VALUE: N-1
@@ -312,6 +312,57 @@ STATEMENT: >>>
 The user shall be able to list names and special words, by hand or by voice, and the text that is sent shall use their spelling.
 <<<
 VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-1
+
+[REQUIREMENT]
+UID: R-TALK-10
+STATUS: Implemented
+PRIORITY: Should
+RELEASE: 0.6
+TITLE: Type instead
+STATEMENT: >>>
+In the same window the user shall be able to type the message instead of speaking, also when there is no voice installed or the microphone gives no sound. A typed message shall not be marked as spoken.
+<<<
+RATIONALE: >>>
+Not everybody can or wants to speak, and the voice is a big download.
+<<<
+VERIFICATION: Test, also in a real herdr
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-1
+
+[REQUIREMENT]
+UID: R-TALK-11
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: 0.6
+TITLE: Answer back
+STATEMENT: >>>
+After an answer the window shall stay open, and the user shall be able to answer or to ask something new in it, typed at once or spoken after a key. The answer shall stay visible while the user speaks. A question of meta that is still open shall be there again when the window is opened within ten minutes. Each state of the window shall name the key that closes it.
+<<<
+RATIONALE: >>>
+Meta asks back when two sessions fit. Before, every letter closed the window, and the only other way led into the session meta, which did not say how to get out.
+<<<
+VERIFICATION: Test, also in a real herdr
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-1
+
+[REQUIREMENT]
+UID: R-TALK-12
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: 0.6
+TITLE: Speak into the field of meta
+STATEMENT: >>>
+Where the user types to meta, in its floating pane and in its own tab, a key shall record speech and put the words into the field, behind what is there. The user sends them. While meta shows a question, nothing shall be typed.
+<<<
+RATIONALE: >>>
+Speech is often only a part of a message, and the user may want to correct it first.
+<<<
+VERIFICATION: Test, also in a real herdr
 RELATIONS:
 - TYPE: Parent
   VALUE: N-1
@@ -370,7 +421,7 @@ PRIORITY: Must
 RELEASE: 0.2
 TITLE: Through the open sessions
 STATEMENT: >>>
-A key, or the wish to meta, shall show the next session that waits for the user: first those that ask something, then those that are finished, the longest wait first. An answered session shall drop out. A skipped question shall come again only after all others were shown, except when it asks something new. A finished session counts as seen when the user has looked at it. The user shall see how many are left.
+A key, or the wish to meta, shall show the next session that waits for the user: first those that ask something, then those that are finished, the longest wait first. An answered session shall drop out. A skipped question shall come again only after all others were shown, except when it asks something new. The user shall see how many are left.
 <<<
 VERIFICATION: Test, also in a real herdr
 RELATIONS:
@@ -410,6 +461,40 @@ VERIFICATION: Test, also in a real herdr
 RELATIONS:
 - TYPE: Parent
   VALUE: N-8
+
+[REQUIREMENT]
+UID: R-SES-7
+STATUS: Implemented
+PRIORITY: Should
+RELEASE: 0.6
+TITLE: Come back later
+STATEMENT: >>>
+A finished session that the plugin has shown and whose last words are a question shall stay among those that wait, after all others. A key shall put the session in front there too, or take it out. New work in the session shall end this. The user shall see the last words of a session on arrival.
+<<<
+RATIONALE: >>>
+herdr calls a finished session seen after one look, and then nothing reminds the user of its question.
+<<<
+VERIFICATION: Test, also in a real herdr
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-8
+
+[REQUIREMENT]
+UID: R-SES-8
+STATUS: Implemented
+PRIORITY: Must
+RELEASE: 0.6
+TITLE: Start a new session
+STATEMENT: >>>
+On request meta shall start a new session: a new tab in a space that the user names, any agent that herdr can start, in a folder, with a first message. A space that is not there shall be made, a folder only when the user wants a new one. Everything shall be checked before anything is made, and a tab with this name in the space shall stop it. When the agent asks something first, for example if the folder is trusted, the user shall answer it, and meta shall say so.
+<<<
+RATIONALE: >>>
+A new project began with work by hand, because meta may not use herdr directly.
+<<<
+VERIFICATION: Test, also in a real herdr
+RELATIONS:
+- TYPE: Parent
+  VALUE: N-1
 
 [[/SECTION]]
 
@@ -737,7 +822,7 @@ PRIORITY: Should
 RELEASE: 0.4
 TITLE: Small first, voice when wanted
 STATEMENT: >>>
-The installation shall bring only what the key to the next waiting session needs. The speech recognition shall be added when the user agrees in the setup, after the size was named. An update shall keep it.
+The installation shall bring only what works without the voice: the keys to the waiting sessions, and typed messages. The setup shall offer the keys before the voice. The speech recognition shall be added when the user agrees in the setup, after the size was named. An update shall keep it.
 <<<
 RATIONALE: >>>
 A download of several gigabytes keeps people from trying the plugin.

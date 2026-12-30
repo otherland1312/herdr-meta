@@ -1,5 +1,4 @@
 """The window behind F8: say or type a name, and be there. Only the names are compared, no model is asked."""
-# Requirements: R-SES-6, R-MOD-3
 import array
 import os
 import re
@@ -12,10 +11,11 @@ import unicodedata
 from difflib import SequenceMatcher
 
 from .config import herdr, result, settings
+from .dictate import names
 from .ears import RATE, Live, Recording, engine, installed, recorder
 from .quick import Quick, folder
-from .sessions import agents, plain, waiting
-from .talk import BOLD, CYAN, DIM, END, ENTER, GREEN, RED, draw, key, names
+from .sessions import agents, arrived, plain, waiting
+from .talk import BOLD, CYAN, DIM, END, ENTER, GREEN, RED, draw, key
 from .width import cut
 
 F8, UP, DOWN, BACK = "\x1b[19~", "\x1b[A", "\x1b[B", ("\x7f", "\x08")
@@ -29,7 +29,8 @@ SOUNDS = [("th", "0"), ("sh", "8"), ("ch", "8"), ("ph", "f"), ("ck", "k"), ("wh"
 OPEN = str.maketrans("eiouy", "aaaaa")      # at the beginning a vowel counts, but not which one
 SAME_SOUND = 0.8
 INSIDE = 0.9
-STATES = {"blocked": "asks", "done": "finished", "working": "works", "workspace": "workspace", "tab": "tab"}
+STATES = {"blocked": "asks", "done": "finished", "kept": "still waits", "working": "works", "workspace": "workspace",
+          "tab": "tab"}
 
 
 def parts(text):
@@ -64,6 +65,7 @@ def like(a, b):
 
 
 def fit(text, title, spoken=True):
+    """@relation(R-SES-6, scope=function)"""
     said, name = parts(text), parts(title)
     if spoken:      # who types leaves them out, and “the” may be the beginning of a name
         said = [w for w in said if w not in FILL]
@@ -88,14 +90,19 @@ def ranked(text, targets, spoken=True):
 
 
 def sure(hits):
+    """@relation(R-SES-6, scope=function)"""
     return bool(hits) and hits[0][0] >= SURE and (len(hits) == 1 or hits[0][0] - hits[1][0] >= APART)
 
 
 def places():
-    """Sessions first, those that wait at the top. Then workspaces and tabs with a name that no session has."""
+    """Sessions first, those that wait at the top. Then workspaces and tabs with a name that no session has.
+
+    @relation(R-SES-6, scope=function)
+    """
     rows = agents()
     first = waiting(rows)
-    out = [{"kind": "agent", "id": a["pane_id"], "title": a["title"], "state": a["agent_status"], "own": a["own"]}
+    out = [{"kind": "agent", "id": a["pane_id"], "title": a["title"],
+            "state": "kept" if a["kept"] else a["agent_status"], "own": a["own"], "row": a}
            for a in [*first, *(a for a in rows if a not in first)]]
     known = {t[n].lower() for t in out for n in ("title", "own")}
     for kind in ("workspace", "tab"):
@@ -108,7 +115,10 @@ def places():
 
 
 class Voice:
-    """The words so far. Without a microphone or speech recognition there are none, and the user types."""
+    """The words so far. Without a microphone or speech recognition there are none, and the user types.
+
+    @relation(R-SES-6, R-MOD-3, scope=class)
+    """
 
     def __init__(self, own):
         self.rec = self.live = self.words = None
@@ -204,9 +214,12 @@ def go(t):
     code, out = herdr(t["kind"], "focus", t["id"])
     if code:
         raise RuntimeError(out)
+    if "row" in t:
+        arrived(t["row"])
 
 
 def run():
+    """@relation(R-SES-6, scope=function)"""
     targets = []
     failed = []
 

@@ -1,5 +1,4 @@
 """Settings, folders and the call to herdr."""
-# Requirements: R-SET-2, R-SET-5, R-MOD-3, R-SEND-6
 import hashlib
 import json
 import os
@@ -10,7 +9,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 NAME = "meta"
-PREFIX = "(By voice, through meta) "
+PREFIX = "(By voice, through meta) "      # so that the session expects words that were heard wrongly
+TYPED = "(Through meta) "
 DEFAULTS = {
     "home": "~/.local/share/herdr-meta",  # the folder of the meta session: its lists and its log
     "agent": "claude",                    # the program that meta runs in: any kind that herdr can start
@@ -32,6 +32,7 @@ def config_file():
 
 
 def settings():
+    """@relation(R-SET-5, R-MOD-3, R-SEND-6, scope=function)"""
     path, own = config_file(), {}
     if path.exists():
         own = tomllib.loads(path.read_text())
@@ -43,6 +44,7 @@ def settings():
 
 
 def home():
+    """@relation(R-SET-2, scope=function)"""
     return Path(os.environ.get("HERDR_META_HOME") or settings()["home"]).expanduser()
 
 
@@ -78,7 +80,10 @@ def write_json(path, data):
 
 
 def say(name, text):
-    """For the window: name is progress or reply."""
+    """For the window: name is progress or reply.
+
+    @relation(R-TALK-5, scope=function)
+    """
     state_file(name).parent.mkdir(parents=True, exist_ok=True)
     write_json(state_file(name), {"time": time.time(), "text": text})
 

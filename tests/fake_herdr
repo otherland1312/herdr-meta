@@ -56,6 +56,8 @@ match args:
         out({"type": "ok"})
     case ["agent", "read", target, *_]:
         print(agent(target).get("screen", ""))
+    case ["agent", "attach", _]:
+        os.execvp("cat", ["cat"])      # shows what is typed
     case ["agent", "focus", target]:
         there = agent(target)
         for a in state["agents"]:
@@ -67,9 +69,14 @@ match args:
     case ["pane", "read", target, *_]:
         print(agent(target).get("screen", "❯ "))
     case ["workspace", "create", *_]:
-        out({"root_pane": {"pane_id": "w9:p1"}})
-    case ["agent", "start", name, *_]:
-        state["agents"].append({"pane_id": "w9:p1", "name": name, "agent": "claude", "agent_status": "idle"})
+        out({"root_pane": {"pane_id": "w9:p1", "tab_id": "w9:t1"}})
+    case ["tab", "create", *_]:
+        out({"root_pane": {"pane_id": "w1:p9", "tab_id": "w1:t9"}})
+    case ["agent", "start", name, *more]:
+        if state.get("start") == "fails":
+            fail("agent_not_detected")
+        state["agents"].append({"pane_id": more[more.index("--pane") + 1], "name": name, "agent": more[more.index("--kind") + 1],
+                                "agent_status": state.get("start", "idle")})
         save()
         out({"type": "ok"})
     case ["tab" | "workspace" as kind, "list"]:

@@ -3,7 +3,6 @@
 English words come at once from a small model that listens to a stream (quick.py). Whisper cannot do that. For other languages
 it reads the last seconds again and again, and a word counts as settled when two readings in a row agree on it. When the
 recording gets long, its beginning is kept as it is. The text that is sent always comes from Whisper."""
-# Requirements: R-MOD-3, R-TALK-2, R-TALK-3, R-TALK-8, R-PRIV-1
 import ctypes
 import glob
 import importlib.util
@@ -37,7 +36,10 @@ def installed(own):
 
 
 def recorder(own=""):
-    """The command that writes 16 bit mono sound to its output."""
+    """The command that writes 16 bit mono sound to its output.
+
+    @relation(R-MOD-3, scope=function)
+    """
     if own:
         return ["sh", "-c", own]
     for r in RECORDERS:
@@ -47,7 +49,10 @@ def recorder(own=""):
 
 
 def card_has_room():
-    """Is there an NVIDIA card with free memory? Trying a full one costs seconds."""
+    """Is there an NVIDIA card with free memory? Trying a full one costs seconds.
+
+    @relation(R-TALK-8, scope=function)
+    """
     from ctranslate2 import get_cuda_device_count
     if not get_cuda_device_count():
         return False
@@ -60,7 +65,10 @@ def card_has_room():
 
 
 class Ears:
-    """Whisper. Loads in the background, on the graphics card when there is room."""
+    """Whisper. Loads in the background, on the graphics card when there is room.
+
+    @relation(R-TALK-8, R-PRIV-1, scope=class)
+    """
     again = True      # it may read the same sound again and again, for the live words
 
     def __init__(self, model="auto", language="auto", hotwords="", download=False):
@@ -132,7 +140,10 @@ class Ears:
 
 
 class Own:
-    """The speech recognition of the user: any program that gets a WAV file as its last argument and prints the text."""
+    """The speech recognition of the user: any program that gets a WAV file as its last argument and prints the text.
+
+    @relation(R-MOD-3, scope=class)
+    """
     again, device = False, "own"      # nobody knows what a reading costs, so it reads only once
 
     def __init__(self, command, language):
@@ -164,7 +175,10 @@ class Own:
 
 
 def engine(own, words="", download=False):
-    """The speech recognition that the settings ask for."""
+    """The speech recognition that the settings ask for.
+
+    @relation(R-MOD-3, scope=function)
+    """
     if own["speech_command"]:
         return Own(own["speech_command"], own["language"])
     return Ears(own["speech_model"], own["language"], words, download)
@@ -181,7 +195,10 @@ def same(a, b):
 
 
 class Live:
-    """The words of a recording that still grows."""
+    """The words of a recording that still grows.
+
+    @relation(R-TALK-2, scope=class)
+    """
 
     def __init__(self, ears, sound, quick=None):
         self.ears, self.sound, self.quick = ears, sound, quick      # sound() gives the recording so far
@@ -230,6 +247,7 @@ class Live:
             self.stop.wait(0.05)
 
     def step(self, pcm):
+        """@relation(R-TALK-3, scope=function)"""
         parts = self.ears.read(pcm[self.start:])
         words = " ".join(t for t, _ in parts).split()
         self.settled, self.words = same(self.words, words), words
@@ -246,7 +264,10 @@ class Live:
         return " ".join(self.kept + words[:n]), " ".join(words[n:])
 
     def finish(self):
-        """All words, after the end of the recording."""
+        """All words, after the end of the recording.
+
+        @relation(R-TALK-3, scope=function)
+        """
         self.stop.set()
         if self.thread.is_alive():
             self.thread.join()

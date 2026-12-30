@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# The key F7: come back to the session in front. The pane in front counts too, so herdr's name for it must not hide it.
+root=$(dirname "$(dirname "$(realpath "$0")")")
+unset HERDR_PANE_ID
+PYTHONPATH=$root exec "$root/.venv/bin/python" -P -m herdr_meta.sessions later
